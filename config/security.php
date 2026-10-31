@@ -1,0 +1,19 @@
+<?php
+
+return [
+    // برای HMAC شماره در لاگ‌ها. در production الزامی است.
+    'phone_pepper' => env('PHONE_PEPPER', ''),
+
+    'csp' => [
+        'enabled' => (bool) env('CSP_ENABLED', false),
+        'policy'  => "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+            . "script-src 'self'; font-src 'self'; base-uri 'self'; "
+            . "form-action 'self'; frame-ancestors 'none'",
+    ],
+
+    // الگوهای Request::is() برای مسیرهای خصوصی
+    'private_paths' => [
+        'login', 'auth/*', 'register/*', 'account/*',
+        'panel/*', 'admin', 'admin/*', 'terms/accept',
+    ],
+];

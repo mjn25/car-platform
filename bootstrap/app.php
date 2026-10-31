@@ -1,5 +1,9 @@
 <?php
 
+use App\Modules\Core\Http\Middleware\ForceHttps;
+use App\Modules\Core\Http\Middleware\NoIndexForPrivate;
+use App\Modules\Core\Http\Middleware\RequestContextMiddleware;
+use App\Modules\Core\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,7 +15,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->prepend([
+            ForceHttps::class,
+            RequestContextMiddleware::class,
+        ]);
+        $middleware->append([
+            SecurityHeaders::class,
+            NoIndexForPrivate::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
