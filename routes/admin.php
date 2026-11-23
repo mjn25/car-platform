@@ -5,6 +5,7 @@ use App\Modules\Admin\Http\Controllers\AdminAuditController;
 use App\Modules\Admin\Http\Controllers\AdminAuthController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
 use App\Modules\Admin\Http\Controllers\AdminManagementController;
+use App\Modules\Admin\Http\Controllers\AdminSettingsController;
 use Illuminate\Support\Facades\Route;
 
 // C §5/§6: admin dashboard routes. Everything under /admin is noindex/no-store
@@ -50,5 +51,10 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
 
         // C §10.14 (C11): audit log viewer — owner only (audit.view); read-only
         Route::get('/audit', [AdminAuditController::class, 'index'])->name('admin.audit')->middleware('admin.permission:audit.view');
+
+        // C §10.12 (C9): site settings — view with settings.view, save with settings.edit (★)
+        Route::get('/settings', [AdminSettingsController::class, 'index'])->name('admin.settings')->middleware('admin.permission:settings.view');
+        Route::get('/settings/history', [AdminSettingsController::class, 'history'])->name('admin.settings.history')->middleware('admin.permission:settings.view');
+        Route::post('/settings', [AdminSettingsController::class, 'save'])->name('admin.settings.save')->middleware(['admin.permission:settings.edit', 'throttle:20,1']);
     });
 });
