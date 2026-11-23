@@ -3,6 +3,7 @@
 use App\Modules\Admin\Http\Controllers\AdminAccountController;
 use App\Modules\Admin\Http\Controllers\AdminAuthController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
+use App\Modules\Admin\Http\Controllers\AdminManagementController;
 use Illuminate\Support\Facades\Route;
 
 // C §5/§6: admin dashboard routes. Everything under /admin is noindex/no-store
@@ -33,5 +34,17 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::get('/account', [AdminAccountController::class, 'index'])->name('admin.account');
         Route::post('/account/recovery-codes', [AdminAccountController::class, 'regenerateRecoveryCodes'])->name('admin.account.recovery-codes')->middleware('throttle:20,1');
         Route::post('/account/sessions/logout-others', [AdminAccountController::class, 'logoutOthers'])->name('admin.account.logout-others');
+
+        // C §10.15 (C14): admin management — owner only (admins.manage ★)
+        Route::middleware('admin.permission:admins.manage')->group(function (): void {
+            Route::get('/admins', [AdminManagementController::class, 'index'])->name('admin.admins');
+            Route::get('/admins/create', [AdminManagementController::class, 'create'])->name('admin.admins.create');
+            Route::post('/admins', [AdminManagementController::class, 'store'])->name('admin.admins.store')->middleware('throttle:20,1');
+            Route::post('/admins/{admin}/role', [AdminManagementController::class, 'changeRole'])->name('admin.admins.role');
+            Route::post('/admins/{admin}/disable', [AdminManagementController::class, 'disable'])->name('admin.admins.disable');
+            Route::post('/admins/{admin}/enable', [AdminManagementController::class, 'enable'])->name('admin.admins.enable');
+            Route::post('/admins/{admin}/2fa-reset', [AdminManagementController::class, 'resetTwoFactor'])->name('admin.admins.2fa-reset');
+            Route::post('/admins/{admin}/logout-sessions', [AdminManagementController::class, 'logoutSessions'])->name('admin.admins.logout-sessions');
+        });
     });
 });

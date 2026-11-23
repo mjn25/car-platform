@@ -110,6 +110,36 @@ final class Admin extends Model
         ]);
     }
 
+    /** C14: replace the single role of this admin (caller validates guards). */
+    public function syncRole(string $roleName): void
+    {
+        $roleId = (int) DB::table('admin_roles')->where('name', $roleName)->value('id');
+        if ($roleId === 0) {
+            throw new \RuntimeException("unknown admin role: {$roleName}");
+        }
+
+        DB::transaction(function () use ($roleId): void {
+            DB::table('admin_role_assignments')->where('admin_id', $this->id)->delete();
+            DB::table('admin_role_assignments')->insertOrIgnore([
+                'admin_id' => $this->id,
+                'role_id' => $roleId,
+                'created_at' => now(),
+            ]);
+        });
+    }
+
+    /** C14: number of ACTIVE admins holding the owner role. */
+    public static function activeOwnerCount(): int
+    {
+        return (int) DB::table('admin_role_assignments as a')
+            ->join('admins as ad', 'ad.id', '=', 'a.admin_id')
+            ->join('admin_roles as r', 'r.id', '=', 'a.role_id')
+            ->where('r.name', 'owner')
+            ->where('ad.status', self::STATUS_ACTIVE)
+            ->distinct()
+            ->count('a.admin_id');
+    }
+
     /** C §7.1: server-side permission check (never UI-only). */
     public function can(string $permission): bool
     {

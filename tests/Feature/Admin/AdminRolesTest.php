@@ -101,6 +101,10 @@ final class AdminRolesTest extends TestCase
             'admin', 'admin/login', 'admin/two-factor/setup', 'admin/two-factor/challenge',
             'admin/logout', 'admin/account/password', 'admin/account',
             'admin/account/recovery-codes', 'admin/account/sessions/logout-others',
+            'admin/admins', 'admin/admins/create', 'admin/admins',
+            'admin/admins/{admin}/role', 'admin/admins/{admin}/disable',
+            'admin/admins/{admin}/enable', 'admin/admins/{admin}/2fa-reset',
+            'admin/admins/{admin}/logout-sessions',
         ];
         $this->assertSame([], array_values(array_diff(array_keys($adminRoutes), $expected)),
             'a new admin route was added without updating the C-T31 gate scan');
@@ -114,7 +118,14 @@ final class AdminRolesTest extends TestCase
 
             $this->assertContains('admin.auth', $middleware, "route {$uri} must be behind admin.auth");
             if (! in_array($uri, $ownAccount, true)) {
-                $this->assertContains('admin.permission', $middleware, "route {$uri} must carry admin.permission");
+                // the gate may be parametrized: admin.permission:users.view etc.
+                $carriesPermission = false;
+                foreach ($middleware as $entry) {
+                    if ($entry === 'admin.permission' || str_starts_with((string) $entry, 'admin.permission:')) {
+                        $carriesPermission = true;
+                    }
+                }
+                $this->assertTrue($carriesPermission, "route {$uri} must carry admin.permission");
             }
         }
     }

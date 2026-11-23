@@ -44,6 +44,10 @@ final class EventCatalog
         'admin.created' => ['critical' => true, 'meta' => ['role']],
         'admin.reauth_passed' => ['critical' => false, 'meta' => []],
         'admin.password_changed' => ['critical' => true, 'meta' => []], // C §12
+        'admin.disabled' => ['critical' => true, 'meta' => ['role']], // C §12
+        'admin.enabled' => ['critical' => true, 'meta' => ['role']], // C §12
+        'admin.role_changed' => ['critical' => true, 'meta' => ['from', 'to', 'reason']], // C §12
+        'admin.2fa_reset' => ['critical' => true, 'meta' => ['by_admin_id']], // C §12
     ];
 
     /** Banned meta keys (A §5.5). */
