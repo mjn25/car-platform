@@ -21,4 +21,11 @@ return [
         'too_many_attempts' => 'Too many attempts; request a new code.',
         'wrong_code' => 'Wrong code. :attempts_left attempts remaining.',
     ],
+
+    'flow' => [
+        'resend_needed' => 'Please enter your mobile number first.',
+        'phone_verified' => 'Your number is verified; registration continues in the next step.',
+        'deleted_support' => 'Automatic re-registration is not possible for this number; please contact support.',
+        'welcome_back' => 'Welcome back.',
+    ],
 ];

@@ -6,13 +6,13 @@ use App\Modules\Core\Support\Phone;
 use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Identity\Support\OtpException;
 use App\Modules\Identity\Support\OtpService;
-use App\Modules\Identity\Support\Sms\SmsDeliveryException;
 use App\Modules\Identity\Support\Sms\SmsDriver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\FakeSmsDriver;
 use Tests\TestCase;
 
 /**
@@ -400,41 +400,5 @@ final class OtpTest extends TestCase
         $this->assertSame(Phone::hash('09123456789'), $meta['phone_hash']);
         $this->assertStringNotContainsString('09123456789', (string) $row->meta);
         $this->assertStringNotContainsString($this->sms->lastCode(), (string) $row->meta);
-    }
-}
-
-/**
- * درایور پیامک جعلی برای تست‌ها: پیام‌ها را نگه می‌دارد یا خطا می‌دهد.
- */
-final class FakeSmsDriver implements SmsDriver
-{
-    /** @var list<array{phone: string, message: string}> */
-    public array $sent = [];
-
-    public bool $shouldFail = false;
-
-    public function send(string $phone, string $message): void
-    {
-        if ($this->shouldFail) {
-            throw new SmsDeliveryException('simulated sms failure');
-        }
-
-        $this->sent[] = ['phone' => $phone, 'message' => $message];
-    }
-
-    public function name(): string
-    {
-        return 'fake';
-    }
-
-    public function lastCode(): ?string
-    {
-        if ($this->sent === []) {
-            return null;
-        }
-
-        preg_match('/\b(\d{6})\b/', $this->sent[count($this->sent) - 1]['message'], $m);
-
-        return $m[1] ?? null;
     }
 }
