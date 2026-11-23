@@ -6,9 +6,9 @@ return [
 
     'csp' => [
         'enabled' => (bool) env('CSP_ENABLED', false),
-        'policy'  => "default-src 'self'; img-src 'self' data:; style-src 'self'; "
-            . "script-src 'self'; font-src 'self'; base-uri 'self'; "
-            . "form-action 'self'; frame-ancestors 'none'",
+        'policy' => "default-src 'self'; img-src 'self' data:; style-src 'self'; "
+            ."script-src 'self'; font-src 'self'; base-uri 'self'; "
+            ."form-action 'self'; frame-ancestors 'none'",
     ],
 
     // الگوهای Request::is() برای مسیرهای خصوصی

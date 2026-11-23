@@ -59,14 +59,14 @@ class NormalizerTest extends TestCase
     {
         return [
             'persian with arabic separators' => ['۱٬۲۵۰٬۰۰۰ ', 1250000],
-            'ascii commas'                   => ['1,250,000', 1250000],
-            'persian comma'                  => ['۱،۲۵۰،۰۰۰', 1250000],
-            'with spaces'                    => ['1 250 000', 1250000],
-            'plain'                          => ['500', 500],
-            'letters inside'                 => ['12a', null],
-            'empty'                          => ['', null],
-            'only separators'                => [',,', null],
-            'text'                           => ['abc', null],
+            'ascii commas' => ['1,250,000', 1250000],
+            'persian comma' => ['۱،۲۵۰،۰۰۰', 1250000],
+            'with spaces' => ['1 250 000', 1250000],
+            'plain' => ['500', 500],
+            'letters inside' => ['12a', null],
+            'empty' => ['', null],
+            'only separators' => [',,', null],
+            'text' => ['abc', null],
         ];
     }
 

@@ -18,6 +18,7 @@ final class Normalizer
                 $map[mb_chr(0x0660 + $i)] = (string) $i; // عربی
             }
         }
+
         return strtr($s, $map);
     }
 
@@ -57,6 +58,7 @@ final class Normalizer
         if (! preg_match('/^[0-9]+$/', $s)) {
             return null;
         }
+
         // سرریز int را null می‌کنیم
         return strlen(ltrim($s, '0')) > 18 ? null : (int) $s;
     }

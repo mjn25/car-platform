@@ -15,13 +15,13 @@ final class Phone
         $s = str_replace('+', '', $s);
 
         if ($hasPlus && str_starts_with($s, '98')) {
-            $s = '0' . substr($s, 2);
+            $s = '0'.substr($s, 2);
         } elseif (str_starts_with($s, '0098')) {
-            $s = '0' . substr($s, 4);
+            $s = '0'.substr($s, 4);
         } elseif (str_starts_with($s, '98') && strlen($s) === 12) {
-            $s = '0' . substr($s, 2);
+            $s = '0'.substr($s, 2);
         } elseif (str_starts_with($s, '9') && strlen($s) === 10) {
-            $s = '0' . $s;
+            $s = '0'.$s;
         }
 
         return preg_match('/^09[0-9]{9}$/', $s) === 1 ? $s : null;
@@ -29,7 +29,7 @@ final class Phone
 
     public static function mask(string $normalized): string
     {
-        return substr($normalized, 0, 4) . '***' . substr($normalized, -4);
+        return substr($normalized, 0, 4).'***'.substr($normalized, -4);
     }
 
     /** HMAC for logs; never log the raw phone number. */

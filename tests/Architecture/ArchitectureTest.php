@@ -24,16 +24,17 @@ class ArchitectureTest extends TestCase
     /** @return array<string,string> مسیر نسبی => محتوا */
     private function files(string $dir, string $name): array
     {
-        $path = self::base() . '/' . $dir;
+        $path = self::base().'/'.$dir;
         if (! is_dir($path)) {
             return [];
         }
 
         $out = [];
-        foreach ((new Finder())->files()->in($path)->name($name) as $f) {
+        foreach ((new Finder)->files()->in($path)->name($name) as $f) {
             $rel = str_replace('\\', '/', substr($f->getRealPath(), strlen(self::base()) + 1));
             $out[$rel] = file_get_contents($f->getRealPath());
         }
+
         return $out;
     }
 
@@ -48,7 +49,7 @@ class ArchitectureTest extends TestCase
         $bad = [];
         foreach ($this->files('app', '*.php') as $rel => $code) {
             foreach (self::FORCE_DELETE_ALLOWED_DIRS as $dir) {
-                if (str_starts_with($rel, $dir . '/')) {
+                if (str_starts_with($rel, $dir.'/')) {
                     continue 2;
                 }
             }
@@ -56,7 +57,7 @@ class ArchitectureTest extends TestCase
                 $bad[] = $rel;
             }
         }
-        $this->assertSame([], $bad, 'forceDelete( ممنوع است: ' . implode(', ', $bad));
+        $this->assertSame([], $bad, 'forceDelete( ممنوع است: '.implode(', ', $bad));
     }
 
     // A-T22
@@ -71,7 +72,7 @@ class ArchitectureTest extends TestCase
                 $bad[] = $rel;
             }
         }
-        $this->assertSame([], $bad, '{!! ممنوع است: ' . implode(', ', $bad));
+        $this->assertSame([], $bad, '{!! ممنوع است: '.implode(', ', $bad));
     }
 
     // A-T23
@@ -90,7 +91,7 @@ class ArchitectureTest extends TestCase
                 }
             }
         }
-        $this->assertSame([], $bad, 'وابستگی مدل بین ماژول‌ها: ' . implode(', ', $bad));
+        $this->assertSame([], $bad, 'وابستگی مدل بین ماژول‌ها: '.implode(', ', $bad));
     }
 
     public function test_core_does_not_depend_on_other_modules(): void
@@ -101,7 +102,7 @@ class ArchitectureTest extends TestCase
                 $bad[] = $rel;
             }
         }
-        $this->assertSame([], $bad, 'Core نباید به ماژول دیگر وابسته باشد: ' . implode(', ', $bad));
+        $this->assertSame([], $bad, 'Core نباید به ماژول دیگر وابسته باشد: '.implode(', ', $bad));
     }
 
     // قاعده Definition of Done: بدون متن فارسی در کد
@@ -116,6 +117,6 @@ class ArchitectureTest extends TestCase
                 $bad[] = $rel;
             }
         }
-        $this->assertSame([], $bad, 'متن فارسی داخل کد (باید در lang/fa باشد): ' . implode(', ', $bad));
+        $this->assertSame([], $bad, 'متن فارسی داخل کد (باید در lang/fa باشد): '.implode(', ', $bad));
     }
 }

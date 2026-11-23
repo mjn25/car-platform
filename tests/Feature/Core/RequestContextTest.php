@@ -17,8 +17,8 @@ class RequestContextTest extends TestCase
         Route::middleware('web')->get('/_t/ctx', function (RequestContext $ctx) {
             return response()->json([
                 'request_id' => $ctx->requestId(),
-                'ip'         => $ctx->ip(),
-                'ua_length'  => mb_strlen((string) $ctx->userAgent()),
+                'ip' => $ctx->ip(),
+                'ua_length' => mb_strlen((string) $ctx->userAgent()),
             ]);
         });
     }
@@ -57,7 +57,7 @@ class RequestContextTest extends TestCase
     {
         $res = $this->withHeaders([
             'X-Forwarded-For' => '203.0.113.9',
-            'X-Real-IP'       => '203.0.113.9',
+            'X-Real-IP' => '203.0.113.9',
         ])->get('/_t/ctx');
 
         $this->assertSame('127.0.0.1', $res->json('ip'));

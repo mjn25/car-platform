@@ -19,21 +19,21 @@ class PhoneTest extends TestCase
     public static function normalizeProvider(): array
     {
         return [
-            'persian digits'        => ['۰۹۱۲۳۴۵۶۷۸۹', '09123456789'],
-            'plus 98 with spaces'   => ['+98 912 345 6789', '09123456789'],
-            '0098 with dashes'      => ['0098-912-345-6789', '09123456789'],
-            'without leading zero'  => ['9123456789', '09123456789'],
-            '98 with parentheses'   => ['98(912)3456789', '09123456789'],
-            'landline'              => ['021-12345678', null],
-            'ten digits'            => ['0912345678', null],
-            'twelve digits'         => ['091234567890', null],
-            'letters'               => ['abc', null],
+            'persian digits' => ['۰۹۱۲۳۴۵۶۷۸۹', '09123456789'],
+            'plus 98 with spaces' => ['+98 912 345 6789', '09123456789'],
+            '0098 with dashes' => ['0098-912-345-6789', '09123456789'],
+            'without leading zero' => ['9123456789', '09123456789'],
+            '98 with parentheses' => ['98(912)3456789', '09123456789'],
+            'landline' => ['021-12345678', null],
+            'ten digits' => ['0912345678', null],
+            'twelve digits' => ['091234567890', null],
+            'letters' => ['abc', null],
             // موارد اضافه
-            'already normal'        => ['09123456789', '09123456789'],
-            'plus 98 compact'       => ['+989123456789', '09123456789'],
-            'zwnj and direction'    => ["\u{200C}\u{200E}0912 345.6789", '09123456789'],
-            'empty'                 => ['', null],
-            'not mobile prefix'     => ['08123456789', null],
+            'already normal' => ['09123456789', '09123456789'],
+            'plus 98 compact' => ['+989123456789', '09123456789'],
+            'zwnj and direction' => ["\u{200C}\u{200E}0912 345.6789", '09123456789'],
+            'empty' => ['', null],
+            'not mobile prefix' => ['08123456789', null],
         ];
     }
 
