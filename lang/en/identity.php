@@ -27,6 +27,7 @@ return [
         'phone_verified' => 'Your number is verified; registration continues in the next step.',
         'deleted_support' => 'Automatic re-registration is not possible for this number; please contact support.',
         'welcome_back' => 'Welcome back.',
+        'logged_out' => 'You have been logged out.',
     ],
 
     'registration' => [

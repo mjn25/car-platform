@@ -3,6 +3,7 @@
 use App\Modules\Core\Http\Controllers\TermsPageController;
 use App\Modules\Identity\Http\Controllers\AcceptTermsController;
 use App\Modules\Identity\Http\Controllers\AuthOtpController;
+use App\Modules\Identity\Http\Controllers\LogoutController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,4 +45,8 @@ Route::middleware('auth')->group(function (): void {
         ->name('terms.accept.form');
     Route::post('/accept-terms', [AcceptTermsController::class, 'accept'])
         ->name('terms.accept')->middleware('throttle:10,1');
+
+    // B §5: logout is reachable even while the user is held on the form
+    Route::post('/logout', [LogoutController::class, 'destroy'])
+        ->name('logout');
 });

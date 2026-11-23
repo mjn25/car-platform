@@ -33,6 +33,11 @@
 
             <button type="submit">تأیید پذیرش</button>
         </form>
+
+        <form method="POST" action="{{ route('logout') }}">
+            @csrf
+            <button type="submit">خروج از حساب</button>
+        </form>
     </main>
 </body>
 </html>

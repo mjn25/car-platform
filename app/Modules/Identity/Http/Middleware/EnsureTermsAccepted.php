@@ -13,8 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
  * reach any other route until the acceptance is recorded.
  *
  * - Guests pass through (login/registration flow handles them).
- * - The acceptance form itself and the public terms/privacy pages stay
- *   readable while the user is held (they need the texts to decide).
+ * - The acceptance form itself, the public terms/privacy pages, and logout
+ *   stay reachable while the user is held (they need the texts to decide,
+ *   and they must always be able to leave).
  */
 final class EnsureTermsAccepted
 {
@@ -26,7 +27,7 @@ final class EnsureTermsAccepted
             return $next($request);
         }
 
-        if ($request->routeIs('terms.accept.form', 'terms.accept', 'terms.current', 'terms.version', 'privacy.current', 'privacy.version')) {
+        if ($request->routeIs('terms.accept.form', 'terms.accept', 'terms.current', 'terms.version', 'privacy.current', 'privacy.version', 'logout')) {
             return $next($request);
         }
 
