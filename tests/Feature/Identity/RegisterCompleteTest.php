@@ -14,6 +14,8 @@ use Tests\TestCase;
 /**
  * B §4.2/§5/§6.B1 / B-T17 تا B-T22: تکمیل ثبت‌نام بعد از تأیید OTP —
  * نشست reg.phone_verified، ساخت اتمی user/profile/پذیرش‌ها، چک نسخه شرایط.
+ * فیلدها طبق سند v2.0: name (اختیاری ۲–۸۰ فقط personal)، business_name (۳–۱۲۰)،
+ * address (۱۰–۳۰۰ فقط showroom/dealership)، city_id، دو پذیرش صریح.
  */
 final class RegisterCompleteTest extends TestCase
 {
@@ -50,32 +52,24 @@ final class RegisterCompleteTest extends TestCase
     private function personalPayload(array $overrides = []): array
     {
         return array_merge([
-            'name' => 'کاربر آزمون',
             'type' => 'personal',
-            'city_id' => null,
-            'info_commitment' => '1',
+            'name' => 'کاربر آزمون',
             'accept_terms' => '1',
+            'accept_privacy' => '1',
             'terms_doc_ids' => [$this->termsDocId, $this->privacyDocId],
             'terms_version_ids' => ['0.1', '0.1'],
             'terms_sha256s' => [$this->termsSha, $this->privacySha],
         ], $overrides);
     }
 
-    private function businessPayload(): array
+    private function businessPayload(array $overrides = []): array
     {
-        return $this->personalPayload([
+        return $this->personalPayload(array_merge([
             'type' => 'showroom',
-            'name' => 'نمایشگاه آزمون',
-            'name_en' => 'Test Showroom',
+            'business_name' => 'نمایشگاه آزمون خودرو',
             'city_id' => '12',
             'address' => 'تهران، خیابان آزمون، پلاک ۱',
-            'postal_code' => '1234567890',
-            'registered_date' => '1402-05-10',
-            'registration_number' => 'R-100200',
-            'national_id' => '14001234567',
-            'economic_code' => 'ECO-777',
-            'landline' => '02112345678',
-        ]);
+        ], $overrides));
     }
 
     #[Test]
@@ -99,15 +93,16 @@ final class RegisterCompleteTest extends TestCase
     }
 
     #[Test]
-    public function b_t18_form_shows_profile_fields_and_pending_terms(): void
+    public function b_t18_form_shows_doc_fields_and_pending_terms(): void
     {
         $this->putVerifiedSession();
 
         $response = $this->get('/register/complete');
 
         $response->assertOk();
-        $response->assertSee('نام و نام خانوادگی');
         $response->assertSee('نوع حساب');
+        $response->assertSee('نام کسب‌وکار');
+        $response->assertSee('اعلام نوع نادرست'); // warning text of B §6.B1
         $response->assertSee('شرایط استفاده');
         $response->assertSee('سیاست حریم خصوصی');
         // hidden fields carry the exact versions the user saw (B §6.B1)
@@ -130,6 +125,7 @@ final class RegisterCompleteTest extends TestCase
         $user = DB::table('users')->where('phone', '09129999999')->first();
         $this->assertNotNull($user);
         $this->assertSame('personal', $user->type);
+        $this->assertSame('کاربر آزمون', $user->name);
         $this->assertSame('active', $user->status);
         $this->assertNotNull($user->phone_verified_at);
         $this->assertSame(26, strlen((string) $user->public_id));
@@ -165,7 +161,7 @@ final class RegisterCompleteTest extends TestCase
     }
 
     #[Test]
-    public function business_registration_creates_profile_row(): void
+    public function business_registration_creates_doc_profile_row(): void
     {
         $this->putVerifiedSession();
 
@@ -173,44 +169,133 @@ final class RegisterCompleteTest extends TestCase
 
         $user = DB::table('users')->where('phone', '09129999999')->first();
         $this->assertSame('showroom', $user->type);
+        $this->assertNull($user->name); // business types ignore name (B §6.B1)
 
         $profile = DB::table('user_profiles')->where('user_id', $user->id)->first();
         $this->assertNotNull($profile);
-        $this->assertSame('Test Showroom', $profile->name_en);
-        $this->assertSame('R-100200', $profile->registration_number);
-        $this->assertSame('14001234567', $profile->national_id);
+        $this->assertSame('نمایشگاه آزمون خودرو', $profile->business_name);
+        $this->assertSame('تهران، خیابان آزمون، پلاک ۱', $profile->address);
+        $this->assertSame(12, (int) $profile->city_id);
+        $this->assertNull($profile->business_phone); // admin-only (module C)
     }
 
     #[Test]
-    public function business_type_without_business_fields_is_rejected(): void
+    public function b_t19_showroom_without_business_name_or_address_is_rejected(): void
     {
         $this->putVerifiedSession();
 
-        $this->post('/register/complete', $this->personalPayload(['type' => 'dealership']))
+        $this->post('/register/complete', $this->businessPayload([
+            'business_name' => null, 'address' => null, 'city_id' => null,
+        ]))
             ->assertRedirect('/register/complete')
-            ->assertSessionHasErrors(['name_en', 'address']);
+            ->assertSessionHasErrors(['business_name', 'address', 'city_id']);
 
-        $this->assertSame(0, DB::table('users')->where('phone', '09129999999')->count());
+        $this->assertDatabaseCount('users', 0);
     }
 
     #[Test]
-    public function missing_name_or_commitment_is_rejected(): void
+    public function b_t19_personal_without_name_succeeds(): void
     {
         $this->putVerifiedSession();
 
-        $this->post('/register/complete', $this->personalPayload(['name' => '']))
-            ->assertRedirect('/register/complete')
+        $this->post('/register/complete', $this->personalPayload(['name' => null]))
+            ->assertRedirect('/');
+
+        $user = DB::table('users')->where('phone', '09129999999')->first();
+        $this->assertNotNull($user);
+        $this->assertNull($user->name);
+        $this->assertSame('personal', $user->type);
+    }
+
+    #[Test]
+    public function broker_without_address_still_needs_business_name_and_city(): void
+    {
+        $this->putVerifiedSession();
+
+        // address is required only for showroom/dealership (B §6.B1)
+        $this->post('/register/complete', $this->businessPayload([
+            'type' => 'broker', 'address' => null,
+        ]))->assertRedirect('/');
+
+        $profile = DB::table('user_profiles')->where('user_id', DB::table('users')->where('phone', '09129999999')->value('id'))->first();
+        $this->assertNotNull($profile);
+        $this->assertNull($profile->address);
+        $this->assertSame('broker', DB::table('users')->where('phone', '09129999999')->value('type'));
+    }
+
+    #[Test]
+    public function personal_name_length_is_two_to_eighty(): void
+    {
+        $this->putVerifiedSession();
+
+        $this->post('/register/complete', $this->personalPayload(['name' => 'ا']))
+            ->assertSessionHasErrors(['name']);
+        $this->post('/register/complete', $this->personalPayload(['name' => str_repeat('ا', 81)]))
             ->assertSessionHasErrors(['name']);
 
-        $this->post('/register/complete', $this->personalPayload(['info_commitment' => null]))
-            ->assertRedirect('/register/complete')
-            ->assertSessionHasErrors(['info_commitment']);
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    #[Test]
+    public function business_name_length_is_three_to_one_hundred_twenty(): void
+    {
+        $this->putVerifiedSession();
+
+        $this->post('/register/complete', $this->businessPayload(['business_name' => 'اب']))
+            ->assertSessionHasErrors(['business_name']);
+        $this->post('/register/complete', $this->businessPayload(['business_name' => str_repeat('ا', 121)]))
+            ->assertSessionHasErrors(['business_name']);
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    #[Test]
+    public function address_length_is_ten_to_three_hundred_for_showroom(): void
+    {
+        $this->putVerifiedSession();
+
+        $this->post('/register/complete', $this->businessPayload(['address' => 'کوتاه']))
+            ->assertSessionHasErrors(['address']);
+        $this->post('/register/complete', $this->businessPayload(['address' => str_repeat('ا', 301)]))
+            ->assertSessionHasErrors(['address']);
+
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    #[Test]
+    public function both_consents_are_required(): void
+    {
+        $this->putVerifiedSession();
 
         $this->post('/register/complete', $this->personalPayload(['accept_terms' => null]))
             ->assertRedirect('/register/complete')
             ->assertSessionHasErrors(['accept_terms']);
 
+        $this->post('/register/complete', $this->personalPayload(['accept_privacy' => null]))
+            ->assertRedirect('/register/complete')
+            ->assertSessionHasErrors(['accept_privacy']);
+
         $this->assertDatabaseCount('users', 0);
+    }
+
+    #[Test]
+    public function legacy_office_fields_are_ignored_not_accepted(): void
+    {
+        $this->putVerifiedSession();
+
+        // fields of the abandoned v1 schema must have no effect whatsoever
+        $this->post('/register/complete', $this->businessPayload([
+            'name_en' => 'Test Showroom',
+            'postal_code' => '1234567890',
+            'registered_date' => '1402-05-10',
+            'registration_number' => 'R-100200',
+            'national_id' => '14001234567',
+            'economic_code' => 'ECO-777',
+            'landline' => '02112345678',
+        ]))->assertRedirect('/');
+
+        $profile = DB::table('user_profiles')->where('user_id', DB::table('users')->where('phone', '09129999999')->value('id'))->first();
+        $this->assertSame('نمایشگاه آزمون خودرو', $profile->business_name);
     }
 
     #[Test]

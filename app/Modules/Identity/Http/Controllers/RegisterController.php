@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Modules\Core\Support\Audit\Actor;
 use App\Modules\Core\Support\Audit\AuditLogger;
 use App\Modules\Core\Support\Audit\Subject;
+use App\Modules\Core\Support\Normalizer;
 use App\Modules\Core\Support\TermsService;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\AcceptanceRecorder;
@@ -83,17 +84,22 @@ final class RegisterController extends Controller
     }
 
     /**
+     * B §6.B1: field rules per account type.
+     *
+     * - name: optional (2-80), personal only — business types ignore it.
+     * - business_name (3-120) + city_id: required for every business type;
+     *   address (10-300) required only for showroom/dealership.
+     * - both consents are explicit checkboxes.
+     *
      * @param  array<int, object>  $pendingDocs  current terms docs (Core module)
      * @return array<string, list<string>>
      */
     private function rules(array $pendingDocs, string $typeInput): array
     {
         $rules = [
-            'name' => ['required', 'string', 'max:100'],
             'type' => ['required', 'string', Rule::in(User::TYPES)],
-            'city_id' => ['nullable', 'integer', 'min:1'],
-            'info_commitment' => ['accepted'],
             'accept_terms' => [Rule::requiredIf($pendingDocs !== []), 'accepted'],
+            'accept_privacy' => [Rule::requiredIf($pendingDocs !== []), 'accepted'],
         ];
 
         if ($pendingDocs !== []) {
@@ -103,20 +109,16 @@ final class RegisterController extends Controller
             $rules['terms_sha256s'] = ['required', 'array', 'size:'.$size];
         }
 
-        // B §9: business accounts (showroom/dealership/broker) must complete
-        // the office profile [required set: assumption]
-        if (in_array($typeInput, [User::TYPE_SHOWROOM, User::TYPE_DEALERSHIP, User::TYPE_BROKER], true)) {
-            $rules += [
-                'name_en' => ['required', 'string', 'max:150'],
-                'city_id' => ['required', 'integer', 'min:1'],
-                'address' => ['required', 'string', 'max:500'],
-                'postal_code' => ['required', 'digits:10'],
-                'registered_date' => ['required', 'string', 'max:20'],
-                'registration_number' => ['required', 'string', 'max:50'],
-                'national_id' => ['required', 'digits_between:10,11'],
-                'economic_code' => ['required', 'string', 'max:20'],
-                'landline' => ['required', 'string', 'max:20'],
-            ];
+        if ($typeInput === User::TYPE_PERSONAL) {
+            $rules['name'] = ['nullable', 'string', 'min:2', 'max:80'];
+            $rules['city_id'] = ['nullable', 'integer', 'min:1'];
+        } else {
+            $rules['business_name'] = ['required', 'string', 'min:3', 'max:120'];
+            $rules['address'] = ['nullable', 'string', 'max:300'];
+            if (in_array($typeInput, [User::TYPE_SHOWROOM, User::TYPE_DEALERSHIP], true)) {
+                $rules['address'] = ['required', 'string', 'min:10', 'max:300'];
+            }
+            $rules['city_id'] = ['required', 'integer', 'min:1'];
         }
 
         return $rules;
@@ -124,7 +126,9 @@ final class RegisterController extends Controller
 
     private function register(Request $request, string $phone, string $type): User
     {
-        return DB::transaction(function () use ($request, $phone, $type): User {
+        $isBusiness = $type !== User::TYPE_PERSONAL;
+
+        return DB::transaction(function () use ($request, $phone, $type, $isBusiness): User {
             // re-read the pending set inside the transaction: a version
             // published during this request aborts everything, never stores
             // an acceptance for a text the user did not see
@@ -134,7 +138,7 @@ final class RegisterController extends Controller
             }
 
             $user = User::create([
-                'name' => (string) $request->input('name'),
+                'name' => $isBusiness ? null : $this->sanitize($request->input('name')),
                 'phone' => $phone,
                 'phone_verified_at' => Carbon::now('UTC'),
                 'type' => $type,
@@ -142,19 +146,13 @@ final class RegisterController extends Controller
                 'city_id' => $request->filled('city_id') ? (int) $request->input('city_id') : null,
             ]);
 
-            if (in_array($type, [User::TYPE_SHOWROOM, User::TYPE_DEALERSHIP, User::TYPE_BROKER], true)) {
+            if ($isBusiness) {
                 DB::table('user_profiles')->insert([
                     'user_id' => (int) $user->id,
-                    'name_en' => (string) $request->input('name_en'),
+                    'business_name' => (string) $this->sanitize($request->input('business_name')),
+                    'address' => $this->sanitize($request->input('address')),
                     'city_id' => (int) $request->input('city_id'),
-                    'address' => (string) $request->input('address'),
-                    'postal_code' => (string) $request->input('postal_code'),
-                    'registered_date' => (string) $request->input('registered_date'),
-                    'registration_number' => (string) $request->input('registration_number'),
-                    'national_id' => (string) $request->input('national_id'),
-                    'economic_code' => (string) $request->input('economic_code'),
-                    'landline' => (string) $request->input('landline'),
-                    'created_at' => now(),
+                    'business_phone' => null, // written by module C (admin) only
                     'updated_at' => now(),
                 ]);
             }
@@ -171,5 +169,18 @@ final class RegisterController extends Controller
 
             return $user;
         });
+    }
+
+    /**
+     * B §6.B1 step 2: normalize the text, strip HTML and control characters.
+     */
+    private function sanitize(mixed $value): ?string
+    {
+        $s = is_string($value) ? $value : '';
+        $s = Normalizer::letters(strip_tags($s));
+        $s = preg_replace('/[\x00-\x1F\x7F]/u', '', $s) ?? '';
+        $s = trim(Normalizer::whitespace($s));
+
+        return $s === '' ? null : $s;
     }
 }

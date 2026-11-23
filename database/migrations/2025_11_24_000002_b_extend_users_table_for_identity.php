@@ -45,6 +45,8 @@ return new class extends Migration
         Schema::table('users', function (Blueprint $table): void {
             $table->string('email')->nullable()->change();
             $table->string('password')->nullable()->change();
+            // B §4.1: name is string(80), nullable
+            $table->string('name', 80)->nullable()->change();
         });
     }
 
@@ -53,10 +55,12 @@ return new class extends Migration
         // email/password must be backfilled before the NOT NULL change
         DB::table('users')->whereNull('email')->update(['email' => DB::raw("CONCAT('legacy-', id, '@invalid.local')")]);
         DB::table('users')->whereNull('password')->update(['password' => '-']);
+        DB::table('users')->whereNull('name')->update(['name' => '-']);
 
         Schema::table('users', function (Blueprint $table): void {
             $table->string('email')->nullable(false)->change();
             $table->string('password')->nullable(false)->change();
+            $table->string('name')->nullable(false)->change();
         });
 
         Schema::table('users', function (Blueprint $table): void {

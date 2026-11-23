@@ -33,11 +33,13 @@ return [
         'version_changed' => 'شرایط استفاده به‌روزشده است؛ لطفاً فرم جدید را تکمیل کنید.',
         'create_failed' => 'ثبت‌نام انجام نشد؛ لطفاً دوباره تلاش کنید.',
         'welcome' => 'ثبت‌نام شما کامل شد؛ خوش آمدید.',
+        // B §6.B1: description of each type, shown on the form [legal/assumption: wording]
         'types' => [
-            'personal' => 'شخصی',
-            'showroom' => 'نمایشگاه',
-            'dealership' => 'تاکسی',
-            'broker' => 'بروکر',
+            'personal' => ['label' => 'شخصی', 'desc' => 'فروش خودروی شخصی خودم'],
+            'showroom' => ['label' => 'نمایشگاه', 'desc' => 'نمایشگاه خودرو با آدرس مشخص'],
+            'dealership' => ['label' => 'نمایندگی', 'desc' => 'نمایندگی رسمی یک برند'],
+            'broker' => ['label' => 'واسطه', 'desc' => 'فعالیت واسطه‌گری خودرو'],
         ],
+        'type_mismatch_warning' => 'اعلام نوع نادرست می‌تواند به تعلیق حساب منجر شود.',
     ],
 ];
