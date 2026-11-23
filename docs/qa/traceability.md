@@ -37,6 +37,8 @@
 | B §۶.B6 (B-T28) | تغییر `phone`/`type`/`business_phone` از فرم پروفایل نادیده گرفته شود (Mass assignment محافظت‌شده) | B-T28 | ✅ | `tests/Feature/Identity/ProfileTest.php` |
 | B §۶.B6 (B-T30) | لاگ `user.profile_updated` فقط نام فیلدهای تغییرکرده را دارد، نه مقادیر | B-T30 | ✅ | `tests/Feature/Identity/ProfileTest.php` |
 | B §۶.B6 (profile) | GET/PUT `/account/profile`؛ به‌روزرسانی جزئی (کلید غایب = حفظ مقدار ذخیره‌شده)؛ پرچم «نیاز به بازبینی» برای تغییر فیلدهای تجاری حساب verified [فرض] | B-T28/B-T30 | ✅ | `tests/Feature/Identity/ProfileTest.php` |
+| B §۶.B5.8 (US-B-08) | میدل‌ور `user.active`: حسابی که وضعیتش suspended/banned شود در اولین درخواست بعدی از نشست خارج می‌شود؛ پیام عمومی بدون افشای دلیل داخلی (پرسش باز ۶ در انتظار)؛ `/logout` و `/terms/accept` معاف‌اند | — | ✅ | `tests/Feature/Identity/AccountStatusTest.php` |
+| B §۶.B5.7 (US-B-09) | POST `/account/sessions/logout-others`: همه ردیف‌های sessions همین کاربر به‌جز نشست جاری حذف؛ نشست کاربر دیگر دست‌نخورده؛ کاربر با شرایط معلق قبل از حذف به `/terms/accept` هدایت می‌شود | — | ✅ | `tests/Feature/Identity/SessionLogoutTest.php` |
 | B §۶.B1 (rework) | فیلدهای ثبت‌نام هم‌تراز سند v2.0: business_name (۳–۱۲۰)، address (۱۰–۳۰۰ فقط showroom/dealership)، city_id، name (۲–۸۰ فقط personal)، دو پذیرش صریح؛ فیلدهای منسوخ v1 حذف شد | B-T19 | ✅ | `tests/Feature/Identity/RegisterCompleteTest.php` |
 
 ## وضعیت اسلایس S3
@@ -45,8 +47,8 @@
 |---|---|
 | US-B-05 (خروج) | ✅ زودتر از موعد (اولین آیتم S3) |
 | US-B-06 (پروفایل) | ✅ GET/PUT `/account/profile` + B-T28/B-T30 |
-| US-B-08/US-B-09 (وضعیت حساب، خروج از دستگاه‌های دیگر) | ⬜ بعدی |
-| US-C-01..C-05 (احراز و نقش ادمین) | ⬜ پس از B-08/B-09 |
+| US-B-08/US-B-09 (وضعیت حساب، خروج از دستگاه‌های دیگر) | ✅ `user.active` میدل‌ور + `/account/sessions/logout-others` |
+| US-C-01..C-05 (احراز و نقش ادمین) | ⬜ بعدی — یعنی کل موارد B اسلایس S3 کامل شد |
 
 ## وضعیت اسلایس S2
 

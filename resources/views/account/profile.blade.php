@@ -41,6 +41,11 @@
 
             <button type="submit">ذخیره</button>
         </form>
+
+        <form method="POST" action="{{ route('account.sessions.logout_others') }}">
+            @csrf
+            <button type="submit">خروج از دستگاه‌های دیگر</button>
+        </form>
     </main>
 </body>
 </html>

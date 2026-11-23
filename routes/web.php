@@ -6,6 +6,7 @@ use App\Modules\Identity\Http\Controllers\AuthOtpController;
 use App\Modules\Identity\Http\Controllers\LogoutController;
 use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
+use App\Modules\Identity\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
 // public landing; held users are diverted by the terms.accepted middleware
@@ -34,6 +35,10 @@ Route::middleware('auth')->group(function (): void {
         ->name('account.profile.form')->middleware(['terms.accepted', 'user.active']);
     Route::put('/account/profile', [ProfileController::class, 'update'])
         ->name('account.profile.update')->middleware(['terms.accepted', 'user.active', 'throttle:20,1']);
+
+    // B §6.B5.7 (US-B-09): revoke every other session of this user
+    Route::post('/account/sessions/logout-others', [SessionController::class, 'logoutOthers'])
+        ->name('account.sessions.logout_others')->middleware(['terms.accepted', 'throttle:10,1']);
 });
 
 // A §6/B-T27: public pages of the current terms/privacy version
