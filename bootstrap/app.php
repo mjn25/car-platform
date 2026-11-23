@@ -6,6 +6,7 @@ use App\Modules\Admin\Http\Middleware\AdminIpAllowlist;
 use App\Modules\Admin\Http\Middleware\AdminPermission;
 use App\Modules\Admin\Http\Middleware\EnsureAdminEnrolled;
 use App\Modules\Admin\Http\Middleware\MustChangePassword;
+use App\Modules\Ads\Console\ModeratePendingCommand;
 use App\Modules\Core\Http\Middleware\ForceHttps;
 use App\Modules\Core\Http\Middleware\NoIndexForPrivate;
 use App\Modules\Core\Http\Middleware\RequestContextMiddleware;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ReplayAuditCommand::class,
         PruneAuditCommand::class,
         CreateOwnerCommand::class,
+        ModeratePendingCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->prepend([
