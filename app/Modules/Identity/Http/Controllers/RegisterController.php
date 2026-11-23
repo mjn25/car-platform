@@ -7,8 +7,10 @@ use App\Modules\Core\Support\Audit\AuditLogger;
 use App\Modules\Core\Support\Audit\Subject;
 use App\Modules\Core\Support\TermsService;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Support\AcceptanceRecorder;
 use App\Modules\Identity\Support\AuthFlow;
 use App\Modules\Identity\Support\LoginUser;
+use App\Modules\Identity\Support\TermsSubmission;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +61,7 @@ final class RegisterController extends Controller
         }
 
         // B-T20: the versions the user saw must still be the current ones
-        if (! $this->termsMatch($request, $pendingDocs)) {
+        if (! TermsSubmission::match($request, $pendingDocs)) {
             return redirect()->route('register.complete.form')->with('error', __('identity.registration.version_changed'));
         }
 
@@ -127,7 +129,7 @@ final class RegisterController extends Controller
             // published during this request aborts everything, never stores
             // an acceptance for a text the user did not see
             $pendingDocs = TermsService::pendingFor(0)->all();
-            if (! $this->termsMatch($request, $pendingDocs)) {
+            if (! TermsSubmission::match($request, $pendingDocs)) {
                 throw new RuntimeException(__('identity.registration.version_changed'));
             }
 
@@ -157,30 +159,7 @@ final class RegisterController extends Controller
                 ]);
             }
 
-            foreach ($pendingDocs as $doc) {
-                DB::table('terms_acceptances')->insert([
-                    'user_id' => (int) $user->id,
-                    'terms_document_id' => (int) $doc->id,
-                    'type' => (string) $doc->type,
-                    'version' => (string) $doc->version,
-                    'body_sha256' => (string) $doc->body_sha256,
-                    'ip' => (string) $request->ip(),
-                    'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
-                    'accepted_at' => Carbon::now('UTC'),
-                ]);
-
-                AuditLogger::record(
-                    'terms.accepted',
-                    Actor::user((int) $user->id),
-                    Subject::make('terms_document', (int) $doc->id),
-                    [
-                        'type' => (string) $doc->type,
-                        'version' => (string) $doc->version,
-                        'body_sha256' => (string) $doc->body_sha256,
-                    ],
-                    true
-                );
-            }
+            AcceptanceRecorder::record($request, $user, $pendingDocs);
 
             AuditLogger::record(
                 'user.registered',
@@ -192,32 +171,5 @@ final class RegisterController extends Controller
 
             return $user;
         });
-    }
-
-    /** @param array<int, object> $pendingDocs current terms docs (Core module) */
-    private function termsMatch(Request $request, array $pendingDocs): bool
-    {
-        $docIds = array_map(intval(...), (array) $request->input('terms_doc_ids', []));
-        $versions = (array) $request->input('terms_version_ids', []);
-        $shas = (array) $request->input('terms_sha256s', []);
-
-        if (count($docIds) !== count($pendingDocs) || count($versions) !== count($pendingDocs) || count($shas) !== count($pendingDocs)) {
-            return false;
-        }
-
-        foreach ($pendingDocs as $doc) {
-            $index = array_search((int) $doc->id, $docIds, true);
-            if ($index === false) {
-                return false;
-            }
-            if ((string) $versions[$index] !== (string) $doc->version) {
-                return false;
-            }
-            if ((string) $shas[$index] !== (string) $doc->body_sha256) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

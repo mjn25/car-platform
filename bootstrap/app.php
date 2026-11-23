@@ -4,6 +4,7 @@ use App\Modules\Core\Http\Middleware\ForceHttps;
 use App\Modules\Core\Http\Middleware\NoIndexForPrivate;
 use App\Modules\Core\Http\Middleware\RequestContextMiddleware;
 use App\Modules\Core\Http\Middleware\SecurityHeaders;
+use App\Modules\Identity\Http\Middleware\EnsureTermsAccepted;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append([
             SecurityHeaders::class,
             NoIndexForPrivate::class,
+        ]);
+        $middleware->alias([
+            'terms.accepted' => EnsureTermsAccepted::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

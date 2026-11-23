@@ -10,8 +10,8 @@ class ArchitectureTest extends TestCase
     /** فایل‌هایی که اجازه‌ی forceDelete( دارند (Purgerهای بخش L). */
     private const FORCE_DELETE_ALLOWED_DIRS = ['app/Modules/Legal/Purgers'];
 
-    /** Bladeهایی که اجازه‌ی {!! دارند. فعلاً خالی. */
-    private const RAW_BLADE_ALLOWED = [];
+    /** Bladeهایی که اجازه‌ی {!! دارند: فقط خروجی Markdown-رندرشده (بدون HTML خام؛ html_input=strip). */
+    private const RAW_BLADE_ALLOWED = ['resources/views/terms/page.blade.php'];
 
     /** فایل‌های مجاز برای نویسه‌ی فارسی در کد. */
     private const PERSIAN_ALLOWED = ['app/Modules/Core/Support/Normalizer.php'];

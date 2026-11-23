@@ -1,15 +1,24 @@
 <?php
 
+use App\Modules\Core\Http\Controllers\TermsPageController;
+use App\Modules\Identity\Http\Controllers\AcceptTermsController;
 use App\Modules\Identity\Http\Controllers\AuthOtpController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use Illuminate\Support\Facades\Route;
 
+// public landing; held users are diverted by the terms.accepted middleware
 Route::get('/', function () {
     return view('welcome');
-});
+})->middleware('terms.accepted')->name('welcome');
 
 // target of Laravel's RedirectIfAuthenticated defaults; panel comes with module C
 Route::redirect('/home', '/')->name('home');
+
+// A §6/B-T27: public pages of the current terms/privacy version
+Route::get('/terms', [TermsPageController::class, 'showTerms'])->name('terms.current');
+Route::get('/terms/{version}', [TermsPageController::class, 'showTermsVersion'])->name('terms.version');
+Route::get('/privacy', [TermsPageController::class, 'showPrivacy'])->name('privacy.current');
+Route::get('/privacy/{version}', [TermsPageController::class, 'showPrivacyVersion'])->name('privacy.version');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthOtpController::class, 'showLogin'])->name('login');
@@ -27,4 +36,12 @@ Route::middleware('guest')->group(function (): void {
         ->name('register.complete.form');
     Route::post('/register/complete', [RegisterController::class, 'complete'])
         ->name('register.complete')->middleware('throttle:10,1');
+});
+
+// B §6.B1 (B-T27): re-acceptance of a new terms version
+Route::middleware('auth')->group(function (): void {
+    Route::get('/accept-terms', [AcceptTermsController::class, 'show'])
+        ->name('terms.accept.form');
+    Route::post('/accept-terms', [AcceptTermsController::class, 'accept'])
+        ->name('terms.accept')->middleware('throttle:10,1');
 });
