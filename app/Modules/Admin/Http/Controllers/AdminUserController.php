@@ -1,0 +1,168 @@
+<?php
+
+namespace App\Modules\Admin\Http\Controllers;
+
+use App\Modules\Admin\Models\Admin;
+use App\Modules\Admin\Models\AdminNote;
+use App\Modules\Core\Support\Audit\Actor;
+use App\Modules\Core\Support\Audit\AuditLogger;
+use App\Modules\Core\Support\Audit\AuditQuery;
+use App\Modules\Core\Support\Audit\Subject;
+use App\Modules\Core\Support\Phone;
+use App\Modules\Identity\Contracts\UserDirectory;
+use App\Modules\Identity\Contracts\UserRecord;
+use App\Modules\Identity\Support\UserAdminQuery;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controller;
+use Illuminate\View\View;
+
+/**
+ * C §10.3 (C5): user list and user file — read paths go through Identity's
+ * UserAdminQuery (module C never touches Identity models). Phones are MASKED
+ * in lists; the full number needs users.view_phone and logs
+ * admin.viewed_user (critical). A full-phone SEARCH is logged too. The
+ * timeline (users.view_timeline) shows audit rows WITHOUT IP/UA and logs
+ * admin.viewed_user_timeline. Internal notes (notes.write) are append-only
+ * and never shown to end users.
+ */
+final class AdminUserController extends Controller
+{
+    private const PER_PAGE = 25;
+
+    public function index(Request $request): View
+    {
+        $filters = [
+            'type' => (string) $request->query('type', ''),
+            'status' => (string) $request->query('status', ''),
+            'verified' => (string) $request->query('verified', ''),
+            'search' => trim((string) $request->query('search', '')),
+        ];
+
+        $page = max(1, (int) $request->query('page', '1'));
+        $result = UserAdminQuery::search($filters, self::PER_PAGE, $page);
+        $pages = (int) max(1, ceil($result['total'] / self::PER_PAGE));
+
+        // a full-phone search effectively views that user's number → log it
+        if ($filters['search'] !== '' && UserAdminQuery::isFullPhoneSearch($filters['search']) && $result['rows'] !== []) {
+            AuditLogger::record(
+                'admin.viewed_user',
+                Actor::admin((int) $this->admin($request)->id),
+                Subject::make('user', $result['rows'][0]->id),
+                [],
+                true
+            );
+        }
+
+        return view('admin.users', [
+            'rows' => $result['rows'],
+            'total' => $result['total'],
+            'page' => $page,
+            'pages' => $pages,
+            'filters' => $filters,
+            'types' => UserAdminQuery::TYPES,
+            'statuses' => UserAdminQuery::STATUSES,
+        ]);
+    }
+
+    public function file(Request $request, string $publicId): View
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        return view('admin.user-file', [
+            'user' => $record,
+            'maskedPhone' => Phone::mask($record->phone),
+            'acceptances' => UserAdminQuery::acceptances($record->id),
+            'sessions' => UserAdminQuery::sessions($record->id),
+            'notes' => AdminNote::where('subject_type', AdminNote::SUBJECT_USER)->where('subject_id', $record->id)->orderByDesc('id')->limit(50)->get(),
+        ]);
+    }
+
+    /** C §11.4: operational timeline — NO IP/UA, logs each view. */
+    public function timeline(Request $request, string $publicId): View
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        $events = AuditQuery::latest([
+            'subject_type' => 'user',
+            'subject_id' => $record->id,
+        ], 100);
+
+        AuditLogger::record(
+            'admin.viewed_user_timeline',
+            Actor::admin((int) $this->admin($request)->id),
+            Subject::make('user', $record->id),
+            [],
+            false
+        );
+
+        return view('admin.user-timeline', ['user' => $record, 'events' => $events]);
+    }
+
+    /** C §10.3: full phone with users.view_phone → critical audit (C-T17). */
+    public function phoneReveal(Request $request, string $publicId): View
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        AuditLogger::record(
+            'admin.viewed_user',
+            Actor::admin((int) $this->admin($request)->id),
+            Subject::make('user', $record->id),
+            [],
+            true
+        );
+
+        return view('admin.user-phone', ['user' => $record]);
+    }
+
+    /** C §5.5: internal note — append-only, logged, admin-only visibility. */
+    public function addNote(Request $request, string $publicId): RedirectResponse
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        $validated = $request->validate(['body' => ['required', 'string', 'min:2', 'max:1000']]);
+
+        AdminNote::create([
+            'subject_type' => AdminNote::SUBJECT_USER,
+            'subject_id' => $record->id,
+            'admin_id' => (int) $this->admin($request)->id,
+            'body' => $validated['body'],
+            'created_at' => now('UTC'),
+        ]);
+
+        AuditLogger::record(
+            'admin.note_added',
+            Actor::admin((int) $this->admin($request)->id),
+            Subject::make('user', $record->id),
+            ['subject' => AdminNote::SUBJECT_USER],
+            false
+        );
+
+        return redirect()->route('admin.users.file', $publicId)->with('status', __('admin.users.note_added'));
+    }
+
+    private function record(string $publicId): ?UserRecord
+    {
+        return app(UserDirectory::class)->findByPublicId($publicId);
+    }
+
+    private function admin(Request $request): Admin
+    {
+        $admin = $request->attributes->get('admin');
+        \assert($admin instanceof Admin);
+
+        return $admin;
+    }
+}

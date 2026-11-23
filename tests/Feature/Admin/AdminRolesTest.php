@@ -106,6 +106,9 @@ final class AdminRolesTest extends TestCase
             'admin/admins/{admin}/enable', 'admin/admins/{admin}/2fa-reset',
             'admin/admins/{admin}/logout-sessions', 'admin/audit',
             'admin/settings', 'admin/settings/history',
+            'admin/users', 'admin/users/{publicId}',
+            'admin/users/{publicId}/timeline', 'admin/users/{publicId}/phone-reveal',
+            'admin/users/{publicId}/notes',
         ];
         $this->assertSame([], array_values(array_diff(array_keys($adminRoutes), $expected)),
             'a new admin route was added without updating the C-T31 gate scan');

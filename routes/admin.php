@@ -6,6 +6,7 @@ use App\Modules\Admin\Http\Controllers\AdminAuthController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
 use App\Modules\Admin\Http\Controllers\AdminManagementController;
 use App\Modules\Admin\Http\Controllers\AdminSettingsController;
+use App\Modules\Admin\Http\Controllers\AdminUserController;
 use Illuminate\Support\Facades\Route;
 
 // C §5/§6: admin dashboard routes. Everything under /admin is noindex/no-store
@@ -56,5 +57,12 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::get('/settings', [AdminSettingsController::class, 'index'])->name('admin.settings')->middleware('admin.permission:settings.view');
         Route::get('/settings/history', [AdminSettingsController::class, 'history'])->name('admin.settings.history')->middleware('admin.permission:settings.view');
         Route::post('/settings', [AdminSettingsController::class, 'save'])->name('admin.settings.save')->middleware(['admin.permission:settings.edit', 'throttle:20,1']);
+
+        // C §10.3 (C5): users — list/file with users.view; section gates separately
+        Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users')->middleware('admin.permission:users.view');
+        Route::get('/users/{publicId}', [AdminUserController::class, 'file'])->name('admin.users.file')->middleware('admin.permission:users.view');
+        Route::get('/users/{publicId}/timeline', [AdminUserController::class, 'timeline'])->name('admin.users.timeline')->middleware('admin.permission:users.view_timeline');
+        Route::post('/users/{publicId}/phone-reveal', [AdminUserController::class, 'phoneReveal'])->name('admin.users.phone-reveal')->middleware('admin.permission:users.view_phone');
+        Route::post('/users/{publicId}/notes', [AdminUserController::class, 'addNote'])->name('admin.users.notes')->middleware('admin.permission:notes.write');
     });
 });
