@@ -27,6 +27,13 @@ final class User extends Authenticatable
 
     public const TYPE_BROKER = 'broker';
 
+    public const TYPES = [
+        self::TYPE_PERSONAL,
+        self::TYPE_SHOWROOM,
+        self::TYPE_DEALERSHIP,
+        self::TYPE_BROKER,
+    ];
+
     public const STATUS_ACTIVE = 'active';
 
     public const STATUS_SUSPENDED = 'suspended';

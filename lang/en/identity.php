@@ -28,4 +28,16 @@ return [
         'deleted_support' => 'Automatic re-registration is not possible for this number; please contact support.',
         'welcome_back' => 'Welcome back.',
     ],
+
+    'registration' => [
+        'version_changed' => 'The terms have been updated; please complete the fresh form.',
+        'create_failed' => 'Registration failed; please try again.',
+        'welcome' => 'Your registration is complete; welcome.',
+        'types' => [
+            'personal' => 'Personal',
+            'showroom' => 'Showroom',
+            'dealership' => 'Taxi',
+            'broker' => 'Broker',
+        ],
+    ],
 ];

@@ -2,17 +2,15 @@
 
 namespace App\Modules\Identity\Http\Controllers;
 
-use App\Modules\Core\Support\Audit\Actor;
-use App\Modules\Core\Support\Audit\AuditLogger;
-use App\Modules\Core\Support\Audit\Subject;
 use App\Modules\Core\Support\Phone;
 use App\Modules\Identity\Models\User;
+use App\Modules\Identity\Support\AuthFlow;
+use App\Modules\Identity\Support\LoginUser;
 use App\Modules\Identity\Support\OtpException;
 use App\Modules\Identity\Support\OtpService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -22,18 +20,10 @@ use Illuminate\View\View;
  *   input or the URL (B §5).
  * - Responses and timing are identical for existing and unknown numbers
  *   until the code is verified (anti-enumeration, B §6.B1).
- * - Session keys (B §5): otp.phone (10 min), reg.phone_verified (10 min;
- *   consumed by the registration story).
+ * - Session keys and their 10-minute lifetimes live in AuthFlow (B §5).
  */
 final class AuthOtpController extends Controller
 {
-    private const SESSION_PHONE = 'otp.phone';
-
-    private const SESSION_REG = 'reg.phone_verified';
-
-    /** B §5: both intermediate session keys live 10 minutes. */
-    private const SESSION_TTL_MINUTES = 10;
-
     public function showLogin(): View
     {
         return view('auth.login');
@@ -49,18 +39,14 @@ final class AuthOtpController extends Controller
             return redirect()->route('login')->with('error', $this->message($e));
         }
 
-        $phone = (string) Phone::normalize($phoneInput);
-        $request->session()->put(self::SESSION_PHONE, [
-            'phone' => $phone,
-            'expires_at' => now()->addMinutes(self::SESSION_TTL_MINUTES)->getTimestamp(),
-        ]);
+        AuthFlow::putOtpPhone($request->session(), (string) Phone::normalize($phoneInput));
 
         return redirect()->route('auth.otp.verify.form');
     }
 
     public function showVerify(Request $request): View|RedirectResponse
     {
-        $phone = $this->sessionPhone($request);
+        $phone = AuthFlow::otpPhone($request->session());
 
         if ($phone === null) {
             return redirect()
@@ -73,7 +59,7 @@ final class AuthOtpController extends Controller
 
     public function verifyOtp(Request $request): RedirectResponse|View
     {
-        $phone = $this->sessionPhone($request);
+        $phone = AuthFlow::otpPhone($request->session());
 
         if ($phone === null) {
             return redirect()->route('login')->with('error', __('identity.flow.resend_needed'));
@@ -85,7 +71,7 @@ final class AuthOtpController extends Controller
             return back()->with('error', $this->message($e));
         }
 
-        $request->session()->forget(self::SESSION_PHONE);
+        AuthFlow::forgetOtpPhone($request->session());
 
         return $this->routeByUserState($request, $phone);
     }
@@ -95,13 +81,10 @@ final class AuthOtpController extends Controller
     {
         $user = User::withTrashed()->where('phone', $phone)->first();
 
-        // unknown number → registration flow (register form is the next story;
-        // the verified phone waits in the session meanwhile)
+        // unknown number → registration flow; the verified phone waits in
+        // the session until the register form consumes it
         if ($user === null) {
-            $request->session()->put(self::SESSION_REG, [
-                'phone' => $phone,
-                'verified_at' => now()->getTimestamp(),
-            ]);
+            AuthFlow::putVerifiedPhone($request->session(), $phone);
 
             return redirect()
                 ->route('login')
@@ -121,27 +104,7 @@ final class AuthOtpController extends Controller
             ]);
         }
 
-        return $this->login($request, $user);
-    }
-
-    /** B §6.B5: regenerate session, login, last_login update, audit log. */
-    private function login(Request $request, User $user): RedirectResponse
-    {
-        $request->session()->regenerate();
-        auth()->login($user, remember: false);
-
-        $user->forceFill([
-            'last_login_at' => Carbon::now('UTC'),
-            'last_login_ip' => (string) $request->ip(),
-        ])->save();
-
-        AuditLogger::record(
-            'user.login',
-            Actor::user((int) $user->id),
-            Subject::make('user', (int) $user->id),
-            [],
-            false
-        );
+        LoginUser::at($request, $user);
 
         // panel route arrives with module C; the welcome page is the interim target
         return redirect('/')->with('status', __('identity.flow.welcome_back'));
@@ -154,22 +117,5 @@ final class AuthOtpController extends Controller
             'minutes' => $e->minutesLeft,
             'attempts_left' => $e->attemptsLeft,
         ]);
-    }
-
-    private function sessionPhone(Request $request): ?string
-    {
-        $payload = $request->session()->get(self::SESSION_PHONE);
-
-        if (! is_array($payload) || ! isset($payload['phone'], $payload['expires_at'])) {
-            return null;
-        }
-
-        if ((int) $payload['expires_at'] < now()->getTimestamp()) {
-            $request->session()->forget(self::SESSION_PHONE);
-
-            return null;
-        }
-
-        return (string) $payload['phone'];
     }
 }
