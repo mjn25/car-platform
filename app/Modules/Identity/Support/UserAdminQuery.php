@@ -4,6 +4,8 @@ namespace App\Modules\Identity\Support;
 
 use App\Modules\Core\Support\Normalizer;
 use App\Modules\Core\Support\Phone;
+use App\Modules\Core\Support\Settings\Settings;
+use App\Modules\Core\Support\TehranClock;
 use App\Modules\Identity\Contracts\UserRecord;
 use App\Modules\Identity\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -102,5 +104,27 @@ final class UserAdminQuery
             ->limit(20)
             ->get(['id', 'last_activity'])
             ->all();
+    }
+
+    /** C §10.0: registrations since the START of the current Tehran day. */
+    public static function countRegisteredToday(): int
+    {
+        return (int) User::query()
+            ->where('created_at', '>=', TehranClock::startOfDay())
+            ->count();
+    }
+
+    /** C §10.0: OTP volume of the last 24h against the hourly global cap.
+     *
+     * @return array{sent_24h: int, cap_hourly: int}
+     */
+    public static function otpStatusLast24h(): array
+    {
+        return [
+            'sent_24h' => (int) DB::table('otp_codes')
+                ->where('created_at', '>=', now()->subDay())
+                ->count(),
+            'cap_hourly' => (int) Settings::get('otp.global_max_send_per_hour'),
+        ];
     }
 }
