@@ -4,6 +4,7 @@ use App\Modules\Core\Http\Controllers\TermsPageController;
 use App\Modules\Identity\Http\Controllers\AcceptTermsController;
 use App\Modules\Identity\Http\Controllers\AuthOtpController;
 use App\Modules\Identity\Http\Controllers\LogoutController;
+use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use Illuminate\Support\Facades\Route;
 
@@ -27,6 +28,12 @@ Route::middleware('auth')->group(function (): void {
     // B §5: logout is reachable even while the user is held on the form
     Route::post('/logout', [LogoutController::class, 'destroy'])
         ->name('logout');
+
+    // B §6.B6 (US-B-06): own profile
+    Route::get('/account/profile', [ProfileController::class, 'show'])
+        ->name('account.profile.form')->middleware('terms.accepted');
+    Route::put('/account/profile', [ProfileController::class, 'update'])
+        ->name('account.profile.update')->middleware(['terms.accepted', 'throttle:20,1']);
 });
 
 // A §6/B-T27: public pages of the current terms/privacy version

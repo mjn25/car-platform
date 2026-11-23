@@ -5,13 +5,13 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Modules\Core\Support\Audit\Actor;
 use App\Modules\Core\Support\Audit\AuditLogger;
 use App\Modules\Core\Support\Audit\Subject;
-use App\Modules\Core\Support\Normalizer;
 use App\Modules\Core\Support\TermsService;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\AcceptanceRecorder;
 use App\Modules\Identity\Support\AuthFlow;
 use App\Modules\Identity\Support\LoginUser;
 use App\Modules\Identity\Support\TermsSubmission;
+use App\Modules\Identity\Support\TextSanitize;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -138,7 +138,7 @@ final class RegisterController extends Controller
             }
 
             $user = User::create([
-                'name' => $isBusiness ? null : $this->sanitize($request->input('name')),
+                'name' => $isBusiness ? null : TextSanitize::text($request->input('name')),
                 'phone' => $phone,
                 'phone_verified_at' => Carbon::now('UTC'),
                 'type' => $type,
@@ -149,8 +149,8 @@ final class RegisterController extends Controller
             if ($isBusiness) {
                 DB::table('user_profiles')->insert([
                     'user_id' => (int) $user->id,
-                    'business_name' => (string) $this->sanitize($request->input('business_name')),
-                    'address' => $this->sanitize($request->input('address')),
+                    'business_name' => (string) TextSanitize::text($request->input('business_name')),
+                    'address' => TextSanitize::text($request->input('address')),
                     'city_id' => (int) $request->input('city_id'),
                     'business_phone' => null, // written by module C (admin) only
                     'updated_at' => now(),
@@ -169,18 +169,5 @@ final class RegisterController extends Controller
 
             return $user;
         });
-    }
-
-    /**
-     * B §6.B1 step 2: normalize the text, strip HTML and control characters.
-     */
-    private function sanitize(mixed $value): ?string
-    {
-        $s = is_string($value) ? $value : '';
-        $s = Normalizer::letters(strip_tags($s));
-        $s = preg_replace('/[\x00-\x1F\x7F]/u', '', $s) ?? '';
-        $s = trim(Normalizer::whitespace($s));
-
-        return $s === '' ? null : $s;
     }
 }

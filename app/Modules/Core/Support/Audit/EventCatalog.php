@@ -22,7 +22,7 @@ final class EventCatalog
         'user.registered' => ['critical' => true, 'meta' => ['type']],
         'user.login' => ['critical' => false, 'meta' => []],
         'user.logout' => ['critical' => false, 'meta' => []],
-        'user.profile_updated' => ['critical' => false, 'meta' => ['fields']],
+        'user.profile_updated' => ['critical' => false, 'meta' => ['fields', 'review_needed']],
         'user.status_changed' => ['critical' => true, 'meta' => ['from', 'to', 'reason']],
         'user.type_changed' => ['critical' => true, 'meta' => ['from', 'to', 'reason']],
         'ad.created' => ['critical' => false, 'meta' => []],
