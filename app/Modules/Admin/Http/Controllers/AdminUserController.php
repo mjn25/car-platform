@@ -4,18 +4,22 @@ namespace App\Modules\Admin\Http\Controllers;
 
 use App\Modules\Admin\Models\Admin;
 use App\Modules\Admin\Models\AdminNote;
+use App\Modules\Admin\Support\Reauth;
 use App\Modules\Core\Support\Audit\Actor;
 use App\Modules\Core\Support\Audit\AuditLogger;
 use App\Modules\Core\Support\Audit\AuditQuery;
 use App\Modules\Core\Support\Audit\Subject;
 use App\Modules\Core\Support\Phone;
+use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Identity\Contracts\UserDirectory;
 use App\Modules\Identity\Contracts\UserRecord;
 use App\Modules\Identity\Support\UserAdminQuery;
+use App\Modules\Identity\Support\UserAdminService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
+use RuntimeException;
 
 /**
  * C §10.3 (C5): user list and user file — read paths go through Identity's
@@ -164,5 +168,149 @@ final class AdminUserController extends Controller
         \assert($admin instanceof Admin);
 
         return $admin;
+    }
+
+    // ---- C §10.3 / B §6.B7: status and type changes ---------------------------
+
+    /** active → suspended (users.suspend, public + internal reason). */
+    public function suspend(Request $request, string $publicId): RedirectResponse
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+            'reason_public' => ['required', 'string', 'max:500'],
+        ]);
+        $reason = trim($validated['reason']);
+        if (mb_strlen($reason) < Settings::REASON_MIN_CHARS) {
+            return back()->with('error', __('admin.users.reason_required'));
+        }
+
+        try {
+            app(UserAdminService::class)->changeStatus(
+                (int) $this->admin($request)->id,
+                $record,
+                'suspended',
+                $reason,
+                trim($validated['reason_public'])
+            );
+        } catch (RuntimeException $e) {
+            return back()->with('error', __('admin.users.status_rejected').' '.$e->getMessage());
+        }
+
+        return redirect()->route('admin.users.file', $publicId)->with('status', __('admin.users.suspended'));
+    }
+
+    /** suspended → active (users.suspend) | banned → suspended (users.ban ★ + Re-auth). */
+    public function unsuspend(Request $request, string $publicId): RedirectResponse
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        $validated = $request->validate(['reason' => ['required', 'string', 'max:500']]);
+        $reason = trim($validated['reason']);
+        if (mb_strlen($reason) < Settings::REASON_MIN_CHARS) {
+            return back()->with('error', __('admin.users.reason_required'));
+        }
+
+        $admin = $this->admin($request);
+        $target = 'active';
+        if ($record->status === 'banned') {
+            // banned → suspended is an OWNER transition (B7) with Re-auth
+            if (! $admin->can('users.ban') || ! Reauth::passes($request, $admin)) {
+                abort(403);
+            }
+            $target = 'suspended'; // B7: banned goes back to suspended, never straight to active
+        }
+
+        try {
+            app(UserAdminService::class)->changeStatus(
+                (int) $admin->id,
+                $record,
+                $target,
+                $reason,
+                ''
+            );
+        } catch (RuntimeException $e) {
+            return back()->with('error', __('admin.users.status_rejected').' '.$e->getMessage());
+        }
+
+        return redirect()->route('admin.users.file', $publicId)->with('status', __('admin.users.unsuspended'));
+    }
+
+    /** active|suspended → banned (users.ban ★ owner + Re-auth + reason). */
+    public function ban(Request $request, string $publicId): RedirectResponse
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+            'reason_public' => ['required', 'string', 'max:500'],
+        ]);
+        $reason = trim($validated['reason']);
+        if (mb_strlen($reason) < Settings::REASON_MIN_CHARS) {
+            return back()->with('error', __('admin.users.reason_required'));
+        }
+
+        if (! Reauth::passes($request, $this->admin($request))) {
+            return back()->with('error', __('admin.account.reauth_required'));
+        }
+
+        try {
+            app(UserAdminService::class)->changeStatus(
+                (int) $this->admin($request)->id,
+                $record,
+                'banned',
+                $reason,
+                trim($validated['reason_public'])
+            );
+        } catch (RuntimeException $e) {
+            return back()->with('error', __('admin.users.status_rejected').' '.$e->getMessage());
+        }
+
+        return redirect()->route('admin.users.file', $publicId)->with('status', __('admin.users.banned'));
+    }
+
+    /** type change — users.change_type ★ owner + Re-auth + reason. */
+    public function changeType(Request $request, string $publicId): RedirectResponse
+    {
+        $record = $this->record($publicId);
+        if ($record === null) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'type' => ['required', 'string', 'in:'.implode(',', UserAdminQuery::TYPES)],
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+        $reason = trim($validated['reason']);
+        if (mb_strlen($reason) < Settings::REASON_MIN_CHARS) {
+            return back()->with('error', __('admin.users.reason_required'));
+        }
+
+        if (! Reauth::passes($request, $this->admin($request))) {
+            return back()->with('error', __('admin.account.reauth_required'));
+        }
+
+        try {
+            app(UserAdminService::class)->changeType(
+                (int) $this->admin($request)->id,
+                $record,
+                $validated['type'],
+                $reason
+            );
+        } catch (RuntimeException $e) {
+            return back()->with('error', __('admin.users.status_rejected').' '.$e->getMessage());
+        }
+
+        return redirect()->route('admin.users.file', $publicId)->with('status', __('admin.users.type_changed'));
     }
 }

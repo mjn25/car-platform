@@ -108,7 +108,9 @@ final class AdminRolesTest extends TestCase
             'admin/settings', 'admin/settings/history',
             'admin/users', 'admin/users/{publicId}',
             'admin/users/{publicId}/timeline', 'admin/users/{publicId}/phone-reveal',
-            'admin/users/{publicId}/notes',
+            'admin/users/{publicId}/notes', 'admin/users/{publicId}/suspend',
+            'admin/users/{publicId}/unsuspend', 'admin/users/{publicId}/ban',
+            'admin/users/{publicId}/type',
         ];
         $this->assertSame([], array_values(array_diff(array_keys($adminRoutes), $expected)),
             'a new admin route was added without updating the C-T31 gate scan');

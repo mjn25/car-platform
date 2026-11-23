@@ -64,5 +64,11 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::get('/users/{publicId}/timeline', [AdminUserController::class, 'timeline'])->name('admin.users.timeline')->middleware('admin.permission:users.view_timeline');
         Route::post('/users/{publicId}/phone-reveal', [AdminUserController::class, 'phoneReveal'])->name('admin.users.phone-reveal')->middleware('admin.permission:users.view_phone');
         Route::post('/users/{publicId}/notes', [AdminUserController::class, 'addNote'])->name('admin.users.notes')->middleware('admin.permission:notes.write');
+
+        // C §10.3/B7: status + type changes (writes go through UserAdminService)
+        Route::post('/users/{publicId}/suspend', [AdminUserController::class, 'suspend'])->name('admin.users.suspend')->middleware('admin.permission:users.suspend');
+        Route::post('/users/{publicId}/unsuspend', [AdminUserController::class, 'unsuspend'])->name('admin.users.unsuspend')->middleware('admin.permission:users.suspend');
+        Route::post('/users/{publicId}/ban', [AdminUserController::class, 'ban'])->name('admin.users.ban')->middleware('admin.permission:users.ban');
+        Route::post('/users/{publicId}/type', [AdminUserController::class, 'changeType'])->name('admin.users.type')->middleware('admin.permission:users.change_type');
     });
 });
