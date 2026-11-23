@@ -2,37 +2,39 @@
 
 namespace App\Modules\Core\Support;
 
-use Carbon\CarbonImmutable;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Morilog\Jalali\Jalalian;
 
-/**
- * A §۲ (زمان): منطق «روز تقویمی تهران» فقط از این کلاس.
- * ذخیره در UTC؛ نمایش Asia/Tehran و شمسی فقط در لایه نمایش.
- */
 final class TehranClock
 {
-    public const TIMEZONE = 'Asia/Tehran';
+    public const TZ = 'Asia/Tehran';
 
-    public static function now(): CarbonImmutable
+    public static function now(): Carbon
     {
-        return CarbonImmutable::now(self::TIMEZONE);
+        return Carbon::now(self::TZ);
     }
 
-    /** ابتدای روز تقویمی تهران (برای سقف‌های روزانه). */
-    public static function startOfDay(?CarbonImmutable $date = null): CarbonImmutable
+    public static function startOfDay(?CarbonInterface $at = null): Carbon
     {
-        return ($date ?? self::now())->tz(self::TIMEZONE)->startOfDay();
+        return self::at($at)->startOfDay();
     }
 
-    /** انتهای روز تقویمی تهران. */
-    public static function endOfDay(?CarbonImmutable $date = null): CarbonImmutable
+    public static function endOfDay(?CarbonInterface $at = null): Carbon
     {
-        return ($date ?? self::now())->tz(self::TIMEZONE)->endOfDay();
+        return self::at($at)->endOfDay();
     }
 
-    /** تبدیل به تقویم شمسی (فقط نمایش). */
-    public static function toJalali(CarbonImmutable $date): Jalalian
+    /** Presentation layer only. Output like 1404/01/01. */
+    public static function toJalali(CarbonInterface $at): string
     {
-        return Jalalian::fromCarbon($date->tz(self::TIMEZONE)->toMutable());
+        return Jalalian::fromCarbon(self::at($at))->format('Y/m/d');
+    }
+
+    private static function at(?CarbonInterface $at): Carbon
+    {
+        return $at === null
+            ? self::now()
+            : Carbon::instance($at)->setTimezone(self::TZ);
     }
 }

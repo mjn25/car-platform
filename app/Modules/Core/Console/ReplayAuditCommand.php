@@ -9,7 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * A §۵.۴/§۱۰: وارد کردن رویدادهای audit_fallback (هر ۱۰ دقیقه، ایدمپوتنت با uid).
+ * A §5.4/§10: import events from the audit_fallback file (every 10
+ * minutes, idempotent by uid).
  */
 final class ReplayAuditCommand extends Command
 {
@@ -41,7 +42,7 @@ final class ReplayAuditCommand extends Command
                 continue;
             }
 
-            // ایدمپوتنسی: uid یکتا
+            // Idempotency: unique uid
             if (DB::table('audit_logs')->where('uid', $payload['uid'])->exists()) {
                 $skipped++;
 
@@ -62,10 +63,10 @@ final class ReplayAuditCommand extends Command
                     'uid' => $payload['uid'],
                 ]);
                 $inserted++;
-            } catch (Throwable $e) {
-                // قفل زنجیره اشغال است یا خطای گذرا → برای اجرای بعدی نگه داشته می‌شود
+            } catch (Throwable) {
+                // Chain lock busy or transient error → kept for the next run
                 $kept[] = $line;
-                $this->warn("Replay deferred for uid [{$payload['uid']}]: {$e->getMessage()}");
+                $this->warn("Replay deferred for uid [{$payload['uid']}].");
             }
         }
 

@@ -5,7 +5,7 @@ namespace App\Modules\Core\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A §۴.۲: تاریخچه تنظیمات — فقط‌افزودنی (هیچ update/delete مجاز نیست).
+ * A §4.2: settings history — append-only (no update/delete allowed).
  */
 final class SettingHistory extends Model
 {
@@ -30,7 +30,7 @@ final class SettingHistory extends Model
 
     protected static function booted(): void
     {
-        // فقط‌افزودنی (A §۴.۲)
+        // Append-only (A §4.2)
         self::updating(fn () => throw new \LogicException('settings_history is append-only.'));
         self::deleting(fn () => throw new \LogicException('settings_history is append-only.'));
     }

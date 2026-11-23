@@ -1,12 +1,10 @@
 <?php
 
-use App\Modules\Core\Console\PruneAuditCommand;
-use App\Modules\Core\Console\ReplayAuditCommand;
-use App\Modules\Core\Console\VerifyAuditChainCommand;
 use App\Modules\Core\Http\Middleware\ForceHttps;
 use App\Modules\Core\Http\Middleware\NoIndexForPrivate;
 use App\Modules\Core\Http\Middleware\RequestContextMiddleware;
 use App\Modules\Core\Http\Middleware\SecurityHeaders;
+use App\Modules\Identity\Http\Middleware\EnsureTermsAccepted;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,12 +21,17 @@ return Application::configure(basePath: dirname(__DIR__))
         PruneAuditCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
-        // A §۸/§۹: TrustProxies پیش‌فرض — هیچ هدر forwarded باور نمی‌شود؛
-        // اگر روزی پشت پروکسی رفتیم فقط IPهای همان پروکسی trust می‌شود.
-        $middleware->append(RequestContextMiddleware::class);
-        $middleware->append(SecurityHeaders::class);
-        $middleware->append(NoIndexForPrivate::class);
-        $middleware->append(ForceHttps::class);
+        $middleware->prepend([
+            ForceHttps::class,
+            RequestContextMiddleware::class,
+        ]);
+        $middleware->append([
+            SecurityHeaders::class,
+            NoIndexForPrivate::class,
+        ]);
+        $middleware->alias([
+            'terms.accepted' => EnsureTermsAccepted::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

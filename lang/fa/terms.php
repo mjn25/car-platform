@@ -1,7 +1,7 @@
 <?php
 
 /**
- * A §۶: پیام‌های سرویس شرایط و حریم خصوصی.
+ * A §6: terms-of-use and privacy service messages.
  */
 return [
     'errors' => [

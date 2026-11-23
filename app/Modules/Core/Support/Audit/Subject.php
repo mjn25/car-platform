@@ -3,7 +3,7 @@
 namespace App\Modules\Core\Support\Audit;
 
 /**
- * A §۵.۲: موضوع لاگ — مثل ['ad', 123].
+ * A §5.2: audit subject — e.g. ['ad', 123].
  */
 final class Subject
 {

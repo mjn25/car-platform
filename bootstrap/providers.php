@@ -1,5 +1,11 @@
 <?php
 
+use App\Modules\Core\CoreServiceProvider;
+use App\Modules\Identity\IdentityServiceProvider;
+use App\Providers\AppServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
+    AppServiceProvider::class,
+    CoreServiceProvider::class,
+    IdentityServiceProvider::class,
 ];

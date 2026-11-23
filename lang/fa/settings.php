@@ -1,8 +1,9 @@
 <?php
 
 /**
- * A §۴: برچسب‌ها و توضیحات کلیدهای رجیستری تنظیمات (فقط لایه نمایش/مستندسازی).
- * منطق کلیدها در SettingRegistry؛ اینجا فقط متن فارسی.
+ * A §4: Persian labels and descriptions of the settings registry keys
+ * (presentation/documentation layer only). Key logic lives in
+ * SettingRegistry.
  */
 return [
     'keys' => [

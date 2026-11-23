@@ -3,8 +3,9 @@
 namespace App\Modules\Core\Support\Settings;
 
 /**
- * A §۴.۱: رجیستری تایپ‌دار تنظیمات در کد — دیتابیس فقط مقدار override را نگه می‌دارد.
- * کلید ناشناخته نوشتنی نیست. برچسب‌ها و توضیحات فارسی در lang/fa/settings.php.
+ * A §4: typed settings registry in code — the database only stores the
+ * override value. Unknown keys cannot be written. Persian labels and
+ * descriptions live in lang/fa/settings.php.
  *
  * @see Settings
  */
@@ -15,14 +16,14 @@ final class SettingRegistry
     public const GROUPS = ['otp', 'auth', 'ads', 'retention', 'payments', 'rank', 'limits'];
 
     /**
-     * A §۴.۳ ساختار هر کلید:
+     * A §4.3 structure of each key:
      * type(int|bool|string|json|enum), default, min, max, enum(list), group,
      * sensitive(bool), requires_second_confirm(bool).
      *
      * @var array<string, array{type: string, default: int|bool|string|list<string>|array<string, mixed>, min: ?int, max: ?int, enum: ?list<string>, group: string, sensitive: bool, requires_second_confirm: bool}>
      */
     private const KEYS = [
-        // ---- OTP و ورود (B) ----
+        // ---- OTP and login (B) ----
         'otp.expire_seconds' => ['type' => 'int', 'default' => 120, 'min' => 60, 'max' => 600, 'enum' => null, 'group' => 'otp', 'sensitive' => false, 'requires_second_confirm' => false],
         'otp.resend_cooldown_seconds' => ['type' => 'int', 'default' => 60, 'min' => 30, 'max' => 300, 'enum' => null, 'group' => 'otp', 'sensitive' => false, 'requires_second_confirm' => false],
         'otp.max_attempts_per_code' => ['type' => 'int', 'default' => 5, 'min' => 3, 'max' => 10, 'enum' => null, 'group' => 'otp', 'sensitive' => false, 'requires_second_confirm' => false],
@@ -36,7 +37,7 @@ final class SettingRegistry
         'otp.ip_lock_minutes' => ['type' => 'int', 'default' => 60, 'min' => 5, 'max' => 1440, 'enum' => null, 'group' => 'otp', 'sensitive' => false, 'requires_second_confirm' => false],
         'auth.session_days' => ['type' => 'int', 'default' => 14, 'min' => 1, 'max' => 60, 'enum' => null, 'group' => 'auth', 'sensitive' => false, 'requires_second_confirm' => false],
 
-        // ---- آگهی (E) ----
+        // ---- Ads (E) ----
         'ads.active_days' => ['type' => 'int', 'default' => 30, 'min' => 7, 'max' => 90, 'enum' => null, 'group' => 'ads', 'sensitive' => false, 'requires_second_confirm' => false],
         'ads.draft_ttl_days' => ['type' => 'int', 'default' => 30, 'min' => 7, 'max' => 180, 'enum' => null, 'group' => 'ads', 'sensitive' => false, 'requires_second_confirm' => false],
         'ads.min_images' => ['type' => 'int', 'default' => 3, 'min' => 0, 'max' => 5, 'enum' => null, 'group' => 'ads', 'sensitive' => false, 'requires_second_confirm' => false],
@@ -59,7 +60,7 @@ final class SettingRegistry
         'ads.renew.window_days' => ['type' => 'int', 'default' => 30, 'min' => 0, 'max' => 365, 'enum' => null, 'group' => 'ads', 'sensitive' => false, 'requires_second_confirm' => false],
         'ads.renew.max_times' => ['type' => 'int', 'default' => 0, 'min' => 0, 'max' => 100, 'enum' => null, 'group' => 'ads', 'sensitive' => false, 'requires_second_confirm' => false],
 
-        // ---- نگهداری (L) ----
+        // ---- Retention (L) ----
         'retention.user_view_months' => ['type' => 'int', 'default' => 6, 'min' => 1, 'max' => 24, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],
         'retention.server_months' => ['type' => 'int', 'default' => 12, 'min' => 6, 'max' => 36, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],
         'retention.ads_server_months' => ['type' => 'int', 'default' => 24, 'min' => 12, 'max' => 60, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],
@@ -67,13 +68,13 @@ final class SettingRegistry
         'retention.audit_months' => ['type' => 'int', 'default' => 24, 'min' => 12, 'max' => 60, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],
         'retention.otp_hours' => ['type' => 'int', 'default' => 24, 'min' => 1, 'max' => 168, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],
 
-        // ---- پرداخت و رتبه (M/H؛ فعلاً فقط تعریف) ----
+        // ---- Payments and rank (M/H; definition only for now) ----
         'payments.enabled' => ['type' => 'bool', 'default' => false, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'payments', 'sensitive' => true, 'requires_second_confirm' => true],
         'rank.weight.package' => ['type' => 'int', 'default' => 0, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.verified' => ['type' => 'int', 'default' => 100, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.freshness_halflife_hours' => ['type' => 'int', 'default' => 72, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],
 
-        // ---- محدودیت نوع کاربر (F؛ مقدار اولیه — قطعاً بازنگری می‌شود) ----
+        // ---- User-type limits (F; initial values — will definitely be revised) ----
         'limits.daily.personal' => ['type' => 'int', 'default' => 2, 'min' => 0, 'max' => null, 'enum' => null, 'group' => 'limits', 'sensitive' => false, 'requires_second_confirm' => false],
         'limits.daily.showroom' => ['type' => 'int', 'default' => 20, 'min' => 0, 'max' => null, 'enum' => null, 'group' => 'limits', 'sensitive' => false, 'requires_second_confirm' => false],
         'limits.daily.dealership' => ['type' => 'int', 'default' => 20, 'min' => 0, 'max' => null, 'enum' => null, 'group' => 'limits', 'sensitive' => false, 'requires_second_confirm' => false],

@@ -22,11 +22,15 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- پیام‌های خطای تنظیمات در تست‌ها فارسی باشند (lang/fa) -->
+        <env name="APP_LOCALE" value="fa"/>
+        <!-- pepper کد OTP برای تست‌ها (۳۲ نویسه) -->
+        <env name="OTP_PEPPER" value="dev-test-otp-pepper-0123456789abcd"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>
-        <!-- QA-plan §۳: تست کامل روی MySQL؛ در سندباکس فعلاً sqlite درون‌حافظه.
-             روی لپ‌تاپ/CI: خط زیر را فعال و DB_DATABASE را روی دیتابیس موقت MySQL بگذارید. -->
+        <!-- تست‌ها روی sqlite درون‌حافظه؛ برای تست‌های قفل/هم‌زمانی روی لپ‌تاپ/CI،
+             خطوط DB را روی یک دیتابیس موقت MySQL بگذارید (AGENTS §۹). -->
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="MAIL_MAILER" value="array"/>

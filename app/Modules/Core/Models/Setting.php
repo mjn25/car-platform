@@ -6,7 +6,8 @@ use App\Modules\Core\Support\Settings\Settings;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * A §۴.۲: جدول override تنظیمات — کلید رشته‌ای، فقط از سرویس Settings نوشته می‌شود.
+ * A §4.2: settings override table — string key, written only via the
+ * Settings service.
  *
  * @see Settings
  */

@@ -12,11 +12,12 @@ use RuntimeException;
 use Throwable;
 
 /**
- * A §۵: لاگ حسابرسی فقط‌افزودنی با زنجیره هش.
+ * A §5: append-only audit log with a hash chain.
  *
- * - رویداد بحرانی: شکست نوشتن → استثنا (عملیات لغو می‌شود، fail-closed).
- * - رویداد غیربحرانی: شکست نوشتن → فایل audit_fallback و ادامه عملیات؛
- *   دستور audit:replay بعداً واردش می‌کند (ایدمپوتنت با uid).
+ * - Critical event: write failure throws, cancelling the surrounding
+ *   operation (fail-closed).
+ * - Non-critical event: write failure goes to the audit_fallback file and
+ *   the operation continues; audit:replay imports it later (idempotent uid).
  */
 final class AuditLogger
 {
@@ -24,11 +25,11 @@ final class AuditLogger
 
     private const CHAIN_LOCK_WAIT_SECONDS = 2;
 
-    /** prev_hash ردیف اول زنجیره. */
+    /** prev_hash of the first chain row. */
     public const GENESIS_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
     /**
-     * A §۵.۲: ثبت یک رویداد.
+     * A §5.2: record one event.
      *
      * @param  array<string, mixed>  $meta
      */
@@ -51,14 +52,15 @@ final class AuditLogger
         $critical ??= EventCatalog::isCritical($event);
         $meta = self::sanitizeMeta($event, $meta);
 
+        $context = app(RequestContext::class);
         $payload = [
             'event' => $event,
             'actor' => ($actor ?? self::defaultActor())->toArray(),
             'subject' => $subject?->toArray(),
             'meta' => (object) $meta,
-            'ip' => app(RequestContext::class)->ip(),
-            'user_agent' => app(RequestContext::class)->userAgent(),
-            'request_id' => app(RequestContext::class)->requestId(),
+            'ip' => $context->ip(),
+            'user_agent' => $context->userAgent(),
+            'request_id' => $context->requestId(),
             'occurred_at' => CarbonImmutable::now('UTC'),
             'critical' => $critical,
             'uid' => null,
@@ -68,7 +70,7 @@ final class AuditLogger
             self::write($payload);
         } catch (Throwable $e) {
             if ($critical) {
-                // A §۵.۳: fail-closed — خود عملیات هم لغو می‌شود.
+                // A §5.3: fail-closed — the operation itself is cancelled.
                 throw $e;
             }
 
@@ -77,8 +79,8 @@ final class AuditLogger
     }
 
     /**
-     * نوشتن ردیف داخل قفل زنجیره (A §۵.۴).
-     * روی MySQL با GET_LOCK (۲ ثانیه)؛ روی درایورهای دیگر داخل تراکنش.
+     * Write one row inside the chain lock (A §5.4).
+     * MySQL uses GET_LOCK (2s); other drivers use the transaction only.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -148,7 +150,9 @@ final class AuditLogger
         }
     }
 
-    /** JSON کانونیکال: کلیدهای مرتب، بدون فاصله، UTF-8 بدون escape. */
+    /**
+     * A §5.4: row_hash = sha256 over pipe-joined chain fields.
+     */
     public static function hashRow(
         string $prevHash,
         int $id,
@@ -175,7 +179,8 @@ final class AuditLogger
         ]));
     }
 
-    /** JSON کانونیکال: کلیدهای مرتب، بدون فاصله، UTF-8 بدون escape.
+    /**
+     * Canonical JSON: sorted keys, no spaces, UTF-8 without unicode escaping.
      *
      * @param  array<string, mixed>  $meta
      */
@@ -183,7 +188,7 @@ final class AuditLogger
     {
         self::ksortRecursive($meta);
 
-        return json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        return (string) json_encode($meta, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     /**
@@ -199,7 +204,9 @@ final class AuditLogger
         }
     }
 
-    /** A §۵.۵: کلیدهای ممنوع و مقادیر شبیه شماره کامل.
+    /**
+     * A §5.5: banned keys and full-phone-like values are rejected
+     * (exception in test, removal + warning in production).
      *
      * @param  array<string, mixed>  $meta
      * @return array<string, mixed>
@@ -219,8 +226,8 @@ final class AuditLogger
             }
         }
 
-        array_walk_recursive($meta, function ($value) use (&$problems) {
-            if (is_string($value) && preg_match('/^09\d{9}$/', Normalizer::digits($value))) {
+        array_walk_recursive($meta, function ($value) use (&$problems): void {
+            if (is_string($value) && preg_match('/^09\d{9}$/', Normalizer::digits($value)) === 1) {
                 $problems[] = 'value looks like a full mobile number';
             }
         });
@@ -234,7 +241,7 @@ final class AuditLogger
                 Log::warning("Audit meta sanitized: {$problem}");
             }
 
-            // حذف کلیدهای ممنوع و ادامه با باقی داده
+            // Drop banned keys and continue with the remaining data.
             foreach (array_keys($meta) as $key) {
                 if (in_array(strtolower($key), $banned, true)
                     || ! in_array($key, $allowed, true)) {
@@ -246,21 +253,26 @@ final class AuditLogger
         return $meta;
     }
 
+    /**
+     * A §5.2: default actor — current admin or user; system for console
+     * commands; guest otherwise. The admin guard arrives with module C.
+     */
     private static function defaultActor(): Actor
     {
-        if (app()->runningInConsole() && app()->environment('testing') === false) {
-            // دستورات سیستم
-            if (Auth::guard('web')->user() === null && Auth::guard('admin')->user() === null) {
-                return Actor::system();
+        if (config('auth.guards.admin') !== null) {
+            $admin = Auth::guard('admin')->user();
+            if ($admin !== null) {
+                return Actor::admin((int) $admin->getAuthIdentifier());
             }
         }
 
-        if ($user = Auth::guard('admin')->user()) {
-            return Actor::admin($user->getAuthIdentifier());
+        $user = Auth::guard('web')->user();
+        if ($user !== null) {
+            return Actor::user((int) $user->getAuthIdentifier());
         }
 
-        if ($user = Auth::guard('web')->user()) {
-            return Actor::user($user->getAuthIdentifier());
+        if (app()->runningInConsole()) {
+            return Actor::system();
         }
 
         return Actor::guest();

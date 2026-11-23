@@ -6,14 +6,11 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * A §۹: ریدایرکت به HTTPS فقط در production.
- */
-final class ForceHttps
+class ForceHttps
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (app()->environment('production') && ! $request->secure()) {
+        if (app()->environment('production') && ! $request->isSecure()) {
             return redirect()->secure($request->getRequestUri(), 301);
         }
 

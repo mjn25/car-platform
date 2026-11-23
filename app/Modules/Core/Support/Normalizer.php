@@ -3,79 +3,71 @@
 namespace App\Modules\Core\Support;
 
 /**
- * A §۳: ابزارهای نرمال‌سازی متن فارسی.
- * همه ورودی‌های متنی کاربر قبل از اعتبارسنجی نرمال می‌شوند.
+ * همه متدها خالص‌اند. نویسه‌های فارسی/عربی با escape یونیکد نوشته شده‌اند.
+ * توجه: letters() فقط برای جستجو/مقایسه است؛ خروجی آن نباید به کاربر نمایش داده شود.
  */
 final class Normalizer
 {
-    /** ارقام فارسی و عربی → 0-9 */
-    public static function digits(string $value): string
+    public static function digits(string $s): string
     {
-        $persian = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-        $arabic = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-        $latin = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            for ($i = 0; $i <= 9; $i++) {
+                $map[mb_chr(0x06F0 + $i)] = (string) $i; // فارسی
+                $map[mb_chr(0x0660 + $i)] = (string) $i; // عربی
+            }
+        }
 
-        return str_replace(array_merge($persian, $arabic), array_merge($latin, $latin), $value);
+        return strtr($s, $map);
     }
 
-    /** A-T20: یکسان‌سازی حروف، حذف کشیده و علامت‌های جهت (فقط جستجو/مقایسه). */
-    public static function letters(string $value): string
+    public static function letters(string $s): string
     {
-        $value = strtr($value, ['ي' => 'ی', 'ك' => 'ک', 'ۀ' => 'ه']);
+        $s = strtr($s, [
+            "\u{064A}" => "\u{06CC}", // ي -> ی
+            "\u{0643}" => "\u{06A9}", // ك -> ک
+            "\u{06C0}" => "\u{0647}", // ۀ -> ه
+            "\u{0640}" => '',         // کشیده
+        ]);
 
-        // کشیده (U+0640) و علامت‌های جهت: U+200E, U+200F, U+202A–U+202E, U+2066–U+2069
-        return preg_replace('/[\x{0640}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $value) ?? '';
+        return (string) preg_replace('/[\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $s);
     }
 
-    /** فاصله‌های غیراستاندارد → فاصله معمولی، فشرده‌سازی، حداکثر ۲ خط خالی. */
-    public static function whitespace(string $value): string
+    public static function whitespace(string $s): string
     {
-        $value = str_replace(["\r\n", "\r"], "\n", $value);
+        $s = (string) preg_replace('/[\x{00A0}\x{1680}\x{2000}-\x{200A}\x{202F}\x{205F}\x{3000}]/u', ' ', $s);
+        $s = str_replace(["\r\n", "\r"], "\n", $s);
+        $s = (string) preg_replace('/[ \t\x0B\f]+/', ' ', $s);
+        $s = (string) preg_replace('/ ?\n ?/', "\n", $s);
+        $s = (string) preg_replace('/\n{4,}/', "\n\n\n", $s); // حداکثر ۲ خط خالی
 
-        // همه انواع فاصله (فاصله‌های یونیکد) → فاصله معمولی
-        $value = preg_replace('/[\p{Zs}\x{000B}\x{000C}]/u', ' ', $value) ?? '';
-
-        // فشرده‌سازی فاصله‌های پشت‌سرهم
-        $value = preg_replace('/ {2,}/u', ' ', $value) ?? '';
-
-        // حداکثر ۲ خط خالی متوالی
-        $value = preg_replace('/\n{3,}/', "\n\n", $value) ?? '';
-
-        return trim($value);
+        return trim($s);
     }
 
-    /** بند ۳.۱ → در کلاس Phone پیاده‌سازی شده است. */
-    public static function phone(string $value): ?string
+    public static function phone(string $s): ?string
     {
-        return Phone::normalize($value);
+        return Phone::normalize($s);
     }
 
-    /** A-T19: حذف جداکننده‌ها و ارقام فارسی؛ مقدار غیرعددی → null. */
-    public static function number(?string $value): ?int
+    public static function number(string $s): ?int
     {
-        if ($value === null) {
+        $s = self::digits($s);
+        $s = (string) preg_replace('/[,\x{066C}\x{060C}\s\x{00A0}]/u', '', $s);
+
+        if (! preg_match('/^[0-9]+$/', $s)) {
             return null;
         }
 
-        $clean = preg_replace('/[,\x{066C}\x{060C}\s]/u', '', self::digits($value)) ?? '';
-
-        if ($clean === '' || ! preg_match('/^\d+$/', $clean)) {
-            return null;
-        }
-
-        return (int) $clean;
+        // سرریز int را null می‌کنیم
+        return strlen(ltrim($s, '0')) > 18 ? null : (int) $s;
     }
 
-    /** برای تشخیص تکراری/ممنوعه: digits+letters+whitespace، حذف نیم‌فاصله، lower-case لاتین. */
-    public static function searchKey(string $value): string
+    public static function searchKey(string $s): string
     {
-        $value = self::digits($value);
-        $value = self::letters($value);
-        $value = self::whitespace($value);
+        $s = self::whitespace(self::letters(self::digits($s)));
+        $s = str_replace("\u{200C}", '', $s);
 
-        // نیم‌فاصله ZWNJ (و ZWJ)
-        $value = str_replace(["\u{200C}", "\u{200D}"], '', $value);
-
-        return mb_strtolower($value, 'UTF-8');
+        return mb_strtolower($s);
     }
 }

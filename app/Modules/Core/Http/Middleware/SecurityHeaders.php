@@ -6,31 +6,25 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * A §۹: هدرهای امنیتی عمومی.
- * HSTS فقط production با HTTPS؛ CSP ابتدا Report-Only (A §۱۳ ابهام ۳).
- */
-final class SecurityHeaders
+class SecurityHeaders
 {
     public function handle(Request $request, Closure $next): Response
     {
         $response = $next($request);
+        $h = $response->headers;
 
-        foreach ((array) config('core.security_headers') as $header => $value) {
-            $response->headers->set($header, $value);
+        $h->set('X-Content-Type-Options', 'nosniff');
+        $h->set('X-Frame-Options', 'DENY');
+        $h->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $h->set('Permissions-Policy', 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), microphone=(), payment=(), usb=()');
+
+        if (app()->environment('production') && $request->isSecure()) {
+            $h->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
-        // Content-Security-Policy پایه — ابتدا فقط گزارش
-        if ($csp = (string) config('core.csp_report_only')) {
-            $response->headers->set('Content-Security-Policy-Report-Only', $csp);
-        }
-
-        // Strict-Transport-Security فقط production
-        if (app()->environment('production')) {
-            $response->headers->set(
-                'Strict-Transport-Security',
-                'max-age=31536000; includeSubDomains'
-            );
+        if (config('security.csp.enabled')) {
+            // Report-Only first; enforced later under a separate decision.
+            $h->set('Content-Security-Policy-Report-Only', (string) config('security.csp.policy'));
         }
 
         return $response;

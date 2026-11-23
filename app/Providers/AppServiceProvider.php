@@ -13,8 +13,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // A §۴.۶/§۶.۲: تشخیص نقش مالک — پیش‌فرض fail-closed؛
-        // بخش C پیاده‌سازی واقعی (spatie/permission + Re-auth) را bind می‌کند.
+        // A §4.6/§6.2: owner-role detection — fail-closed by default;
+        // module C binds the real implementation (spatie/permission + Re-auth).
         $this->app->bind(AdminPrivilege::class, NullAdminPrivilege::class);
     }
 

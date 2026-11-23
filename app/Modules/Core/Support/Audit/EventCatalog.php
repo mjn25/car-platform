@@ -3,8 +3,8 @@
 namespace App\Modules\Core\Support\Audit;
 
 /**
- * A §۵.۳: کاتالوگ رویدادها — رویداد بدون ورود در کاتالوگ مجاز نیست.
- * بخش‌های K، L، I کاتالوگ خود را اینجا اضافه می‌کنند.
+ * A §5.3: event catalog — an event must be listed here before it can be
+ * recorded. Modules K, L, I extend the catalog with their own entries.
  */
 final class EventCatalog
 {
@@ -38,7 +38,7 @@ final class EventCatalog
         'admin.viewed_ad_private' => ['critical' => false, 'meta' => []],
     ];
 
-    /** کلیدهای ممنوع در meta (A §۵.۵). */
+    /** Banned meta keys (A §5.5). */
     public const BANNED_META_KEYS = ['password', 'otp', 'code', 'token', 'secret', 'authorization', 'card', 'national_id'];
 
     public static function exists(string $event): bool

@@ -201,7 +201,7 @@ final class SettingsTest extends TestCase
     }
 
     /**
-     * A §۵.۳/§۴.۶: شکست رویداد بحرانی → تراکنش عملیات rollback شود (A-T11 قرارداد مشترک).
+     * A §۵.۳/§۴.۶: شکست رویداد بحرانی → تراکنش عملیات rollback شود (قرارداد مشترک با A-T11).
      */
     #[Test]
     public function failed_critical_audit_rolls_back_setting_write(): void

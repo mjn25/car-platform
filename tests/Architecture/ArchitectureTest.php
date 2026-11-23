@@ -2,121 +2,121 @@
 
 namespace Tests\Architecture;
 
-use PHPUnit\Framework\Attributes\Test;
-use RecursiveDirectoryIterator;
-use RecursiveIteratorIterator;
-use SplFileInfo;
-use Tests\TestCase;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Finder\Finder;
 
-/**
- * A §۱۱ / A-T21, A-T22, A-T23: قواعد معماری با اسکن کد.
- */
-final class ArchitectureTest extends TestCase
+class ArchitectureTest extends TestCase
 {
-    /** @return list<string> */
-    private function phpFiles(string $baseDir): array
+    /** فایل‌هایی که اجازه‌ی forceDelete( دارند (Purgerهای بخش L). */
+    private const FORCE_DELETE_ALLOWED_DIRS = ['app/Modules/Legal/Purgers'];
+
+    /** Bladeهایی که اجازه‌ی {!! دارند: فقط خروجی Markdown-رندرشده (بدون HTML خام؛ html_input=strip). */
+    private const RAW_BLADE_ALLOWED = ['resources/views/terms/page.blade.php'];
+
+    /** فایل‌های مجاز برای نویسه‌ی فارسی در کد. */
+    private const PERSIAN_ALLOWED = ['app/Modules/Core/Support/Normalizer.php'];
+
+    private static function base(): string
     {
-        $files = [];
-        if (! is_dir($baseDir)) {
-            return $files;
+        return dirname(__DIR__, 2);
+    }
+
+    /** @return array<string,string> مسیر نسبی => محتوا */
+    private function files(string $dir, string $name): array
+    {
+        $path = self::base().'/'.$dir;
+        if (! is_dir($path)) {
+            return [];
         }
 
-        $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($baseDir, RecursiveDirectoryIterator::SKIP_DOTS));
-        foreach ($iterator as $file) {
-            /** @var SplFileInfo $file */
-            if ($file->isFile() && str_ends_with($file->getFilename(), '.php')) {
-                $files[] = $file->getPathname();
+        $out = [];
+        foreach ((new Finder)->files()->in($path)->name($name) as $f) {
+            $rel = str_replace('\\', '/', substr($f->getRealPath(), strlen(self::base()) + 1));
+            $out[$rel] = file_get_contents($f->getRealPath());
+        }
+
+        return $out;
+    }
+
+    public function test_scanner_finds_application_files(): void
+    {
+        $this->assertNotEmpty($this->files('app', '*.php'), 'اسکنر هیچ فایلی پیدا نکرد؛ تست‌های معماری بی‌اثر می‌شوند.');
+    }
+
+    // A-T21
+    public function test_no_force_delete_outside_purgers(): void
+    {
+        $bad = [];
+        foreach ($this->files('app', '*.php') as $rel => $code) {
+            foreach (self::FORCE_DELETE_ALLOWED_DIRS as $dir) {
+                if (str_starts_with($rel, $dir.'/')) {
+                    continue 2;
+                }
+            }
+            if (str_contains($code, 'forceDelete(')) {
+                $bad[] = $rel;
             }
         }
-
-        sort($files);
-
-        return $files;
+        $this->assertSame([], $bad, 'forceDelete( ممنوع است: '.implode(', ', $bad));
     }
 
-    /** @return list<string> */
-    private function bladeFiles(): array
+    // A-T22
+    public function test_no_raw_blade_output(): void
     {
-        return $this->phpFiles(resource_path('views'));
-    }
-
-    #[Test]
-    public function a_t21_no_force_delete_outside_purgers(): void
-    {
-        $violations = [];
-
-        foreach ($this->phpFiles(app_path()) as $file) {
-            // فقط Purgerهای بخش L مجاز به forceDelete هستند
-            if (str_contains($file, 'Purger')) {
+        $bad = [];
+        foreach ($this->files('resources/views', '*.blade.php') as $rel => $code) {
+            if (in_array($rel, self::RAW_BLADE_ALLOWED, true)) {
                 continue;
             }
-
-            $content = file_get_contents($file);
-            if (preg_match('/->\s*forceDelete\s*\(/', $content) || str_contains($content, '::forceDelete(')) {
-                $violations[] = $file;
+            if (str_contains($code, '{!!')) {
+                $bad[] = $rel;
             }
         }
-
-        $this->assertSame([], $violations, 'forceDelete() outside Purgers found in: '.implode(', ', $violations));
+        $this->assertSame([], $bad, '{!! ممنوع است: '.implode(', ', $bad));
     }
 
-    #[Test]
-    public function a_t22_no_raw_blade_output_except_allowlist(): void
+    // A-T23
+    public function test_modules_do_not_use_other_modules_models(): void
     {
-        $allowlistFile = base_path('docs/qa/blade-raw-allowlist.txt');
-        $allowlist = file_exists($allowlistFile)
-            ? array_filter(array_map('trim', file($allowlistFile, FILE_IGNORE_NEW_LINES) ?: []))
-            : [];
-
-        $violations = [];
-
-        foreach ($this->bladeFiles() as $file) {
-            if (in_array($file, $allowlist, true)) {
+        $bad = [];
+        foreach ($this->files('app/Modules', '*.php') as $rel => $code) {
+            if (! preg_match('#^app/Modules/([^/]+)/#', $rel, $own)) {
                 continue;
             }
-
-            if (str_contains((string) file_get_contents($file), '{!!')) {
-                $violations[] = $file;
-            }
-        }
-
-        $this->assertSame([], $violations, 'Raw Blade output {!! !!} found in: '.implode(', ', $violations));
-    }
-
-    #[Test]
-    public function a_t23_modules_do_not_reference_each_others_models(): void
-    {
-        $modulesDir = app_path('Modules');
-        $this->assertDirectoryExists($modulesDir, 'app/Modules must exist (A §۲ folder structure).');
-
-        $modules = array_map('basename', glob($modulesDir.'/*', GLOB_ONLYDIR) ?: []);
-        $violations = [];
-
-        foreach ($modules as $module) {
-            foreach ($this->phpFiles($modulesDir.'/'.$module) as $file) {
-                $content = (string) file_get_contents($file);
-
-                foreach ($modules as $other) {
-                    if ($other === $module) {
-                        continue;
-                    }
-
-                    // ماژول‌ها به مدل‌های Eloquent یکدیگر وابسته نیستند (قاعده مرز A §۲)
-                    if (preg_match('/App\\\\Modules\\\\'.preg_quote($other, '/').'\\\\Models\\\\/', $content)) {
-                        $violations[] = "$file references App\\Modules\\{$other}\\Models";
+            if (preg_match_all('#App\\\\Modules\\\\([A-Za-z0-9]+)\\\\Models\\\\#', $code, $m)) {
+                foreach ($m[1] as $other) {
+                    if ($other !== $own[1]) {
+                        $bad[] = "$rel -> $other";
                     }
                 }
             }
         }
-
-        $this->assertSame([], $violations, 'Cross-module model usage found: '.implode('; ', $violations));
+        $this->assertSame([], $bad, 'وابستگی مدل بین ماژول‌ها: '.implode(', ', $bad));
     }
 
-    #[Test]
-    public function module_directory_structure_follows_a2(): void
+    public function test_core_does_not_depend_on_other_modules(): void
     {
-        foreach (['app/Modules/Core/Support', 'app/Modules/Core/Http/Middleware'] as $dir) {
-            $this->assertDirectoryExists(base_path($dir), "Missing required Core folder: {$dir}");
+        $bad = [];
+        foreach ($this->files('app/Modules/Core', '*.php') as $rel => $code) {
+            if (preg_match('#App\\\\Modules\\\\(?!Core\\\\)[A-Za-z0-9]+\\\\#', $code)) {
+                $bad[] = $rel;
+            }
         }
+        $this->assertSame([], $bad, 'Core نباید به ماژول دیگر وابسته باشد: '.implode(', ', $bad));
+    }
+
+    // قاعده Definition of Done: بدون متن فارسی در کد
+    public function test_no_persian_text_in_application_code(): void
+    {
+        $bad = [];
+        foreach ($this->files('app', '*.php') as $rel => $code) {
+            if (in_array($rel, self::PERSIAN_ALLOWED, true)) {
+                continue;
+            }
+            if (preg_match('/[\x{0600}-\x{06FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $code)) {
+                $bad[] = $rel;
+            }
+        }
+        $this->assertSame([], $bad, 'متن فارسی داخل کد (باید در lang/fa باشد): '.implode(', ', $bad));
     }
 }

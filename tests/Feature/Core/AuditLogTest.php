@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Core;
 
+use App\Models\User;
 use App\Modules\Core\Models\AuditLog;
 use App\Modules\Core\Support\Audit\Actor;
 use App\Modules\Core\Support\Audit\AuditLogger;
@@ -14,6 +15,7 @@ use Tests\TestCase;
 
 /**
  * A §۵ / A-T07 تا A-T13: لاگ حسابرسی فقط‌افزودنی با زنجیره هش.
+ * شبیه‌سازی شکست نوشتن با تغییر نام جدول انجام می‌شود (بدون دستور تخریبی).
  */
 final class AuditLogTest extends TestCase
 {
@@ -31,7 +33,7 @@ final class AuditLogTest extends TestCase
     }
 
     #[Test]
-    public function a_t07_update_and_delete_on_audit_log_throws(): void
+    public function a_t07_update_on_audit_log_throws(): void
     {
         AuditLogger::record('user.login', Actor::user(1), Subject::make('user', 1));
 
@@ -55,7 +57,7 @@ final class AuditLogTest extends TestCase
     }
 
     #[Test]
-    public function a_t08_meta_with_banned_key_or_phone_like_value_is_rejected(): void
+    public function a_t08_meta_with_banned_key_is_rejected(): void
     {
         $this->expectException(RuntimeException::class);
         AuditLogger::record('user.profile_updated', Actor::user(1), Subject::make('user', 1), [
@@ -113,18 +115,12 @@ final class AuditLogTest extends TestCase
     #[Test]
     public function a_t11_critical_event_failure_rolls_back_the_operation(): void
     {
-        // جدول لاگ را حذف می‌کنیم تا نوشتن شکست بخورد
-        DB::statement('DROP TABLE audit_logs');
+        // نوشتن لاگ شکست بخورد (جدول لاگ موقتاً خارج دسترس)
+        DB::statement('ALTER TABLE audit_logs RENAME TO audit_logs_disabled');
 
         try {
             DB::transaction(function () {
-                DB::table('users')->insert([
-                    'public_id' => '01AAAAAAAAAAAAAAAAAAAAAAAA',
-                    'phone' => '09120000001',
-                    'phone_verified_at' => now(),
-                    'type' => 'personal',
-                    'status' => 'active',
-                ]);
+                User::factory()->create();
 
                 AuditLogger::record('user.registered', Actor::user(1), Subject::make('user', 1), [
                     'type' => 'personal',
@@ -136,26 +132,22 @@ final class AuditLogTest extends TestCase
         }
 
         // عملیات rollback شده باشد
-        $this->assertSame(0, DB::table('users')->count());
+        $this->assertSame(0, User::count());
     }
 
     #[Test]
     public function a_t11_non_critical_event_failure_continues_with_fallback(): void
     {
-        DB::statement('DROP TABLE audit_logs');
+        DB::statement('ALTER TABLE audit_logs RENAME TO audit_logs_disabled');
 
         // غیربحرانی: عملیات ادامه می‌یابد و رویداد به fallback می‌رود
         DB::transaction(function () {
-            DB::table('settings')->insert([
-                'key' => 'otp.expire_seconds',
-                'value' => json_encode(120),
-                'updated_at' => now(),
-            ]);
+            User::factory()->create();
 
             AuditLogger::record('user.login', Actor::user(1), Subject::make('user', 1));
         });
 
-        $this->assertSame(1, DB::table('settings')->count());
+        $this->assertSame(1, User::count());
 
         $fallback = storage_path('logs/audit-fallback.log');
         $this->assertFileExists($fallback);
@@ -170,20 +162,19 @@ final class AuditLogTest extends TestCase
     #[Test]
     public function audit_replay_imports_fallback_rows_idempotently(): void
     {
-        // یک رویداد غیربحرانی به fallback می‌رود
-        DB::statement('DROP TABLE audit_logs');
+        // یک رویداد غیربحرانی به fallback می‌رود (سر زنجیره موقتاً در دسترس نیست)
+        DB::statement('ALTER TABLE audit_chain_head RENAME TO audit_chain_head_disabled');
         AuditLogger::record('user.login', Actor::user(1), Subject::make('user', 1));
         $this->assertFileExists(storage_path('logs/audit-fallback.log'));
 
-        // بازسازی جدول‌ها: همه جدول‌های لاگ حذف و مایگریشن دوباره اجرا می‌شود
-        foreach (['audit_logs', 'audit_chain_head', 'audit_chain_checkpoints', 'legal_holds'] as $table) {
-            DB::statement("DROP TABLE IF EXISTS {$table}");
-        }
-        $migration = require database_path('migrations/2025_11_22_000001_a_create_audit_tables.php');
-        $migration->up();
+        // سر زنجیره برمی‌گردد (زنجیره هنوز genesis است و ردیفی ندارد)
+        DB::statement('ALTER TABLE audit_chain_head_disabled RENAME TO audit_chain_head');
 
         $this->artisan('audit:replay')->assertExitCode(0);
         $this->assertSame(1, DB::table('audit_logs')->count());
+
+        // زنجیره پس از replay معتبر بماند
+        $this->artisan('audit:verify')->assertExitCode(0);
 
         // اجرای دوباره: ایدمپوتنت — ردیف جدید اضافه نمی‌شود
         $this->artisan('audit:replay')->assertExitCode(0);
@@ -211,7 +202,6 @@ final class AuditLogTest extends TestCase
 
         $this->artisan('audit:prune')->assertExitCode(0);
 
-        $remainingIds = DB::table('audit_logs')->pluck('subject_id', 'subject_type')->all();
         $this->assertSame(1, DB::table('audit_logs')->count());
         $this->assertSame(1, DB::table('audit_chain_checkpoints')->count());
         // فقط ردیف دارای hold مانده است

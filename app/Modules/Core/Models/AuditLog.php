@@ -6,9 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use LogicException;
 
 /**
- * A §۵.۷: مدل فقط‌افزودنی — فقط AuditLogger اجازه ساخت دارد و
- * update/delete روی آن ممنوع است (A-T07). حذف فقط با دستور audit:prune
- * از مسیر DB::table (خارج از رویدادهای Eloquent) مجاز است.
+ * A §5.7: append-only model — rows are created only by AuditLogger (via
+ * query builder, outside Eloquent events); update/delete through Eloquent
+ * is forbidden (A-T07). Deletion happens only via audit:prune on the query
+ * builder, the single documented pruning path.
  */
 class AuditLog extends Model
 {
@@ -23,22 +24,17 @@ class AuditLog extends Model
         'occurred_at' => 'datetime:6',
     ];
 
-    /** وضعیت داخلی: فقط AuditLogger اجازه درج دارد. */
-    public static bool $allowCreate = false;
-
     protected static function booted(): void
     {
-        static::creating(function (self $model) {
-            if (! self::$allowCreate) {
-                throw new LogicException('AuditLog rows can only be created via AuditLogger.');
-            }
+        static::creating(function (self $model): void {
+            throw new LogicException('AuditLog rows can only be created via AuditLogger.');
         });
 
-        static::updating(function () {
+        static::updating(function (): void {
             throw new LogicException('Audit logs are append-only (update forbidden).');
         });
 
-        static::deleting(function () {
+        static::deleting(function (): void {
             throw new LogicException('Audit logs are append-only (delete forbidden via Eloquent).');
         });
     }

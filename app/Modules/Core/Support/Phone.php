@@ -2,62 +2,48 @@
 
 namespace App\Modules\Core\Support;
 
-/**
- * A §۳.۱ / §۷: نرمال‌سازی، ماسک و هش شماره موبایل ایران.
- */
+use RuntimeException;
+
 final class Phone
 {
-    /** الگوریتم بند ۳.۱ به ترتیب؛ نامعتبر → null. */
-    public static function normalize(string $value): ?string
+    public static function normalize(string $input): ?string
     {
-        $hasPlus = str_starts_with(ltrim($value), '+');
+        $s = Normalizer::digits($input);
+        $s = (string) preg_replace('/[^0-9+]/u', '', $s);
 
-        $value = Normalizer::digits($value);
-        // همه نویسه‌های غیررقمی حذف می‌شوند (فاصله، خط تیره، نقطه، پرانتز، ZWNJ، علامت جهت، +).
-        $value = preg_replace('/[^0-9]/', '', $value) ?? '';
+        $hasPlus = str_starts_with($s, '+');
+        $s = str_replace('+', '', $s);
 
-        // ۲. +98 یا 0098 → حذف و افزودن 0
-        if ($hasPlus && str_starts_with($value, '98')) {
-            $value = '0'.substr($value, 2);
-        } elseif (str_starts_with($value, '0098')) {
-            $value = '0'.substr($value, 4);
-        }
-        // ۳. 98 با طول ۱۲ → 0 + باقی
-        elseif (str_starts_with($value, '98') && mb_strlen($value) === 12) {
-            $value = '0'.substr($value, 2);
-        }
-        // ۴. 9 با طول ۱۰ → 0 ابتدا
-        elseif (str_starts_with($value, '9') && mb_strlen($value) === 10) {
-            $value = '0'.$value;
+        if ($hasPlus && str_starts_with($s, '98')) {
+            $s = '0'.substr($s, 2);
+        } elseif (str_starts_with($s, '0098')) {
+            $s = '0'.substr($s, 4);
+        } elseif (str_starts_with($s, '98') && strlen($s) === 12) {
+            $s = '0'.substr($s, 2);
+        } elseif (str_starts_with($s, '9') && strlen($s) === 10) {
+            $s = '0'.$s;
         }
 
-        // ۵. اعتبارسنجی نهایی
-        if (! preg_match('/^09[0-9]{9}$/', $value)) {
-            return null;
-        }
-
-        return $value;
+        return preg_match('/^09[0-9]{9}$/', $s) === 1 ? $s : null;
     }
 
-    /** ماسک نمایش: 0912***6789 */
-    public static function mask(string $phone): string
+    public static function mask(string $normalized): string
     {
-        if (mb_strlen($phone) !== 11) {
-            return str_repeat('*', mb_strlen($phone));
-        }
-
-        return mb_substr($phone, 0, 4).'***'.mb_substr($phone, -4);
+        return substr($normalized, 0, 4).'***'.substr($normalized, -4);
     }
 
-    /** هش HMAC برای لاگ‌ها (بدون ذخیره شماره کامل). */
-    public static function hash(string $phone): string
+    /** HMAC for logs; never log the raw phone number. */
+    public static function hash(string $normalized): string
     {
-        $pepper = (string) config('core.peppers.phone_pepper');
+        $pepper = (string) config('security.phone_pepper', '');
 
-        if ($pepper === '' && app()->environment(['production'])) {
-            throw new \RuntimeException('PHONE_PEPPER must be set in production.');
+        if ($pepper === '') {
+            if (app()->environment('production')) {
+                throw new RuntimeException('PHONE_PEPPER is not configured.');
+            }
+            $pepper = 'insecure-local-pepper';
         }
 
-        return hash_hmac('sha256', $phone, $pepper);
+        return hash_hmac('sha256', $normalized, $pepper);
     }
 }

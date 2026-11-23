@@ -3,8 +3,8 @@
 namespace App\Modules\Core\Support;
 
 /**
- * پیاده‌سازی پیش‌فرض: هیچ ادمینی مالک نیست.
- * تا ساخت بخش C، عمل‌های وابسته به نقش مالک fail-closed رد می‌شوند.
+ * Default implementation: no admin is the owner.
+ * Until module C exists, operations requiring the owner role fail closed.
  */
 final class NullAdminPrivilege implements AdminPrivilege
 {

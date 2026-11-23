@@ -12,11 +12,14 @@ use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
- * A §۴: رجیستری تنظیمات — تنها مسیر خواندن/نوشتن تنظیمات.
+ * A §4: settings registry — the only read/write path for settings.
  *
- * خواندن (A §۴.۵): اعتبار کلید → کش settings.all (TTL ۱ ساعت) → override یا پیش‌فرض → cast.
- * نوشتن (A §۴.۶): فقط از این سرویس؛ کلید مجاز، cast و min/max/enum، دلیل اجباری (≥۱۰ نویسه)،
- * requires_second_confirm فقط مالک + تأیید دوم، تراکنش (upsert + تاریخچه + لاگ حسابرسی)، پاک‌کردن کش.
+ * Read (A §4.5): key validity → settings.all cache (TTL 1 hour) → override
+ * or registry default → cast to the declared type.
+ * Write (A §4.6): only via this service; allowed key, cast and min/max/enum,
+ * mandatory reason (>= 10 chars), requires_second_confirm only for the owner
+ * role with a second confirmation, transaction (upsert + history + audit
+ * log), cache cleared afterwards.
  */
 final class Settings
 {
@@ -29,12 +32,12 @@ final class Settings
     public const SENSITIVE_MARKER = '[changed]';
 
     /**
-     * A §۴.۵: خواندن یک تنظیم با cast به نوع تعریف‌شده.
+     * A §4.5: read one setting, cast to the declared type.
      */
     public static function get(string $key): mixed
     {
         if (! SettingRegistry::has($key)) {
-            // A §۴.۵: کلید ناشناخته → استثنا در local/test، لاگ هشدار و null در production.
+            // A §4.5: unknown key → exception in local/test, warning log and null in production.
             if (app()->environment('testing', 'local')) {
                 throw new RuntimeException(__('settings.errors.unknown_key', ['key' => $key]));
             }
@@ -52,7 +55,7 @@ final class Settings
     }
 
     /**
-     * همه تنظیمات (پیش‌فرض‌ها + overrideهای دیتابیس) به‌صورت cast‌شده.
+     * All settings (registry defaults + database overrides), cast.
      *
      * @return array<string, mixed>
      */
@@ -72,9 +75,9 @@ final class Settings
     }
 
     /**
-     * A §۴.۶: مسیر نوشتن — تنها راه تغییر تنظیمات.
+     * A §4.6: the write path — the only way to change a setting.
      *
-     * @param  int|null  $adminId  null = سیستم/seeder
+     * @param  int|null  $adminId  null = system/seeder
      */
     public static function set(
         string $key,
@@ -83,7 +86,7 @@ final class Settings
         string $reason,
         bool $secondConfirmed = false,
     ): void {
-        $definition = SettingRegistry::definition($key); // کلید ناشناخته → استثنا (هم محیط‌ها)
+        $definition = SettingRegistry::definition($key); // unknown key → exception (all environments)
 
         $cast = self::cast($key, $value);
 
@@ -100,7 +103,7 @@ final class Settings
 
         DB::transaction(function () use ($key, $cast, $adminId, $reason, $definition): void {
             $oldRaw = DB::table('settings')->where('key', $key)->value('value');
-            // مقدار قبلیِ مؤثر: override قبلی یا پیش‌فرض رجیستری (A-T04: old/new در تاریخچه)
+            // Previous effective value: previous override or registry default (A-T04: old/new in history)
             $oldValue = $oldRaw === null
                 ? SettingRegistry::definition($key)['default']
                 : json_decode((string) $oldRaw, true);
@@ -124,7 +127,7 @@ final class Settings
                 'changed_at' => $now->format('Y-m-d H:i:s.u'),
             ]);
 
-            // A §۴.۶: مقدار قدیم/جدید در meta؛ برای sensitive فقط «تغییر کرد».
+            // A §4.6: old/new values in meta; for sensitive keys only "[changed]".
             $oldMeta = $definition['sensitive'] ? self::SENSITIVE_MARKER : $oldValue;
             $newMeta = $definition['sensitive'] ? self::SENSITIVE_MARKER : $cast;
 
@@ -146,13 +149,13 @@ final class Settings
     }
 
     /**
-     * overrideهای دیتابیس (کلید → مقدار رمزگشایی‌شده) با کش کامل (A §۴.۵).
+     * Database overrides (key → decoded value) behind a full-array cache (A §4.5).
      *
      * @return array<string, mixed>
      */
     public static function overrides(): array
     {
-        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, function () {
+        return Cache::remember(self::CACHE_KEY, self::CACHE_TTL_SECONDS, function (): array {
             return DB::table('settings')
                 ->pluck('value', 'key')
                 ->map(fn (mixed $raw): mixed => json_decode((string) $raw, true))
@@ -160,7 +163,7 @@ final class Settings
         });
     }
 
-    /** cast و اعتبارسنجی مقدار بر اساس تعریف رجیستری. */
+    /** Cast and validate a value against the registry definition. */
     private static function cast(string $key, mixed $value): mixed
     {
         $definition = SettingRegistry::definition($key);
@@ -175,7 +178,7 @@ final class Settings
                 ? $value
                 : throw new RuntimeException(__('settings.errors.invalid_type', ['key' => $key, 'type' => 'json'])),
             'enum' => self::castEnum($key, $value, $definition['enum']),
-            // نوع از رجیستری ثابت می‌آید؛ این بازو فقط برای کامل‌بودن تحلیل ایستاست
+            // The type always comes from the registry; this branch exists for static analysis only
             default => throw new RuntimeException(__('settings.errors.invalid_type', ['key' => $key, 'type' => (string) $definition['type']])),
         };
 

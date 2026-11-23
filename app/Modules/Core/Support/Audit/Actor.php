@@ -3,7 +3,7 @@
 namespace App\Modules\Core\Support\Audit;
 
 /**
- * A §۵.۲: بازیگر لاگ — user/admin/system/guest.
+ * A §5.2: audit actor — user/admin/system/guest.
  */
 final class Actor
 {

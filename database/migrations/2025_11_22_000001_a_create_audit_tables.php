@@ -7,14 +7,14 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * A §۵.۱: audit_logs + audit_chain_head + audit_chain_checkpoints.
- * جدول legal_holds: پیش‌نویس قرارداد بخش L (سند L هنوز نوشته نشده) —
- * audit:prune برای پاس (hold) به آن نیاز دارد (A-T12).
+ * legal_holds is a draft table for module L (its document does not exist
+ * yet); audit:prune needs it for the hold check (A-T12).
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('audit_logs', function (Blueprint $table) {
+        Schema::create('audit_logs', function (Blueprint $table): void {
             $table->id();
             $table->dateTime('occurred_at', 6); // UTC
             $table->char('request_id', 26)->nullable();
@@ -28,7 +28,7 @@ return new class extends Migration
             $table->json('meta')->nullable();
             $table->char('prev_hash', 64);
             $table->char('row_hash', 64);
-            // شناسه یکتای رویداد فقط برای ورود مجدد از audit_fallback (ایدمپوتنسی audit:replay)
+            // Unique event id, used only for re-import from audit_fallback (audit:replay idempotency)
             $table->uuid('uid')->nullable()->unique();
 
             $table->index(['subject_type', 'subject_id', 'occurred_at']);
@@ -37,21 +37,21 @@ return new class extends Migration
             $table->index('occurred_at');
         });
 
-        Schema::create('audit_chain_head', function (Blueprint $table) {
+        Schema::create('audit_chain_head', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('last_id')->default(0);
             $table->char('last_hash', 64);
             $table->dateTime('updated_at', 6)->nullable();
         });
 
-        Schema::create('audit_chain_checkpoints', function (Blueprint $table) {
+        Schema::create('audit_chain_checkpoints', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('last_pruned_id')->default(0);
             $table->char('last_pruned_hash', 64);
             $table->dateTime('pruned_at', 6);
         });
 
-        Schema::create('legal_holds', function (Blueprint $table) {
+        Schema::create('legal_holds', function (Blueprint $table): void {
             $table->id();
             $table->string('subject_type', 32);
             $table->unsignedBigInteger('subject_id');
@@ -61,7 +61,7 @@ return new class extends Migration
             $table->index(['subject_type', 'subject_id']);
         });
 
-        // ردیف سر زنجیره: genesis = 64 صفر
+        // Chain head row: genesis = 64 zeros
         DB::table('audit_chain_head')->insert([
             'id' => 1,
             'last_id' => 0,

@@ -5,19 +5,19 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * A §۶.۱: شرایط استفاده و حریم خصوصی — نسخه‌بندی، انتشار فقط‌افزودنی.
+ * A §6.1: terms of use and privacy — versioning, append-only publishing.
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('terms_documents', function (Blueprint $table) {
+        Schema::create('terms_documents', function (Blueprint $table): void {
             $table->id();
             $table->string('type', 16); // terms | privacy
             $table->string('version', 16);
             $table->string('title', 200);
-            $table->longText('body'); // Markdown محدود (بدون HTML خام)
-            $table->char('body_sha256', 64)->nullable(); // هنگام انتشار محاسبه می‌شود (A §۶.۱)؛ پیش‌نویس هش ندارد
+            $table->longText('body'); // limited Markdown (no raw HTML)
+            $table->char('body_sha256', 64)->nullable(); // computed at publish time (A §6.1); drafts have no hash
             $table->string('status', 16); // draft | published | retired
             $table->boolean('requires_reacceptance')->default(false);
             $table->dateTime('published_at', 6)->nullable();

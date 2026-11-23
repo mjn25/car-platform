@@ -7,12 +7,14 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A §۵.۶: حذف ماهانه لاگ‌های قدیمی‌تر از retention (دسته ۱۰۰۰تایی از قدیمی‌ترین).
- * - ردیف‌های دارای legal hold حذف نمی‌شوند (A-T12).
- * - پیش از حذف، checkpoint ساخته می‌شود تا audit:verify پس از حذف هم معتبر بماند.
- * - تنها مسیر مجاز حذف لاگ همین دستور است.
+ * A §5.6: monthly pruning of logs older than the retention period
+ * (batches of 1000, oldest first).
+ * - Rows with a legal hold are never deleted (A-T12).
+ * - A checkpoint is created before deletion so audit:verify stays valid
+ *   after pruning.
+ * - This command is the only permitted audit-log deletion path.
  *
- * توجه: تا ساخت رجیستری Settings در S1، مدت نگهداری از config خوانده می‌شود.
+ * Note: until the Settings registry (S1) exists, retention is read from config.
  */
 final class PruneAuditCommand extends Command
 {
@@ -26,24 +28,24 @@ final class PruneAuditCommand extends Command
         $batch = max(1, (int) $this->option('batch'));
         $cutoff = CarbonImmutable::now('UTC')->subMonths($months);
 
-        // جفت‌های دارای legal hold (قرارداد پیش‌نویس L)
+        // Pairs with a legal hold (module L draft contract)
         $holds = DB::table('legal_holds')->get(['subject_type', 'subject_id']);
         $holdMap = [];
         foreach ($holds as $hold) {
             $holdMap[$hold->subject_type][] = $hold->subject_id;
         }
+        $holdCount = (int) array_sum(array_map('count', $holdMap));
 
         $pruned = 0;
 
         while (true) {
-            $query = DB::table('audit_logs')
+            $candidates = DB::table('audit_logs')
                 ->where('occurred_at', '<', $cutoff->format('Y-m-d H:i:s.u'))
                 ->orderBy('id')
-                ->limit($batch + count($holdMap, COUNT_RECURSIVE) + 1);
+                ->limit($batch + $holdCount + 1)
+                ->get(['id', 'subject_type', 'subject_id', 'row_hash', 'occurred_at']);
 
-            $candidates = $query->get(['id', 'subject_type', 'subject_id', 'row_hash', 'occurred_at']);
-
-            $toDelete = $candidates->filter(function ($row) use ($holdMap) {
+            $toDelete = $candidates->filter(function ($row) use ($holdMap): bool {
                 if ($row->subject_type === null || $row->subject_id === null) {
                     return true;
                 }
@@ -59,7 +61,7 @@ final class PruneAuditCommand extends Command
 
             $last = $toDelete->last();
 
-            // checkpoint پیش از حذف (A §۵.۶)
+            // Checkpoint before deletion (A §5.6)
             DB::table('audit_chain_checkpoints')->insert([
                 'last_pruned_id' => $last->id,
                 'last_pruned_hash' => $last->row_hash,
@@ -69,7 +71,7 @@ final class PruneAuditCommand extends Command
             DB::table('audit_logs')->whereIn('id', $toDelete->pluck('id')->all())->delete();
             $pruned += $toDelete->count();
 
-            if ($candidates->count() < $batch) {
+            if ($candidates->count() < $batch + $holdCount + 1) {
                 break;
             }
         }

@@ -7,8 +7,8 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
 /**
- * A §۵.۴/§۱۰: بازمحاسبه زنجیره هش از آخرین checkpoint (روزانه ۰۳:۳۰ تهران، ایدمپوتنت).
- * هر ناهماهنگی: شناسه ردیف گزارش می‌شود (A-T10).
+ * A §5.4/§10: recompute the hash chain from the last checkpoint (daily
+ * 03:30 Tehran, idempotent). Any mismatch reports the row id (A-T10).
  */
 final class VerifyAuditChainCommand extends Command
 {
@@ -45,7 +45,7 @@ final class VerifyAuditChainCommand extends Command
                 return self::FAILURE;
             }
 
-            $metaJson = AuditLogger::canonicalJson(json_decode($row->meta ?? '{}', true) ?? []);
+            $metaJson = AuditLogger::canonicalJson((array) json_decode($row->meta ?? '{}', true));
 
             $recomputed = AuditLogger::hashRow(
                 $expectedPrev,
