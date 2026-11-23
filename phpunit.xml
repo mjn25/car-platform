@@ -24,6 +24,8 @@
         <env name="APP_ENV" value="testing"/>
         <!-- پیام‌های خطای تنظیمات در تست‌ها فارسی باشند (lang/fa) -->
         <env name="APP_LOCALE" value="fa"/>
+        <!-- pepper کد OTP برای تست‌ها (۳۲ نویسه) -->
+        <env name="OTP_PEPPER" value="dev-test-otp-pepper-0123456789abcd"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="CACHE_STORE" value="array"/>

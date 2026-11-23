@@ -1,0 +1,24 @@
+<?php
+
+/**
+ * B §4: English fallback messages of the identity module
+ * (primary user-facing text is Persian in lang/fa/identity.php).
+ */
+return [
+    'otp_sms' => "Your login code: :code\nNever share this code with anyone.",
+
+    'otp_errors' => [
+        'invalid_phone' => 'Invalid mobile number. Example: 09123456789',
+        'invalid_code' => 'The code must be exactly 6 digits.',
+        'locked' => 'Too many attempts; please try again in :minutes minutes.',
+        'cooldown' => 'Please try again in :seconds seconds.',
+        'phone_hourly_limit' => 'Too many requests; please try again in a few minutes.',
+        'ip_minute_limit' => 'Too many requests; please try again in a few minutes.',
+        'ip_daily_limit' => 'Too many requests; please try again tomorrow.',
+        'global_limit' => 'The service is temporarily unavailable; please try again shortly.',
+        'send_failed' => 'The SMS could not be sent; please try again.',
+        'expired' => 'The code has expired; request a new one.',
+        'too_many_attempts' => 'Too many attempts; request a new code.',
+        'wrong_code' => 'Wrong code. :attempts_left attempts remaining.',
+    ],
+];
