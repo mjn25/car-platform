@@ -31,6 +31,18 @@
 | A §۶.۲.۲ (A-T16) | body_sha256 درست، حساس به یک نویسه؛ انتشار فقط مالک؛ لاگ terms.published؛ بازنشستن نسخه قبلی | A-T16 | ✅ | `tests/Feature/Core/TermsTest.php` |
 | A §۶.۳ (A-T17) | قواعد pendingFor: بدون پذیرش / بدون اجبار / اجبار با نسخه جدید / پذیرش نسخه جدیدتر | A-T17 | ✅ | `tests/Feature/Core/TermsTest.php` |
 | A §۶.۲.۶ (seed) | نسخه راهنمای ۰٫۱ برای هر دو نوع، ایدمپوتنت | — (تست seeder) | ✅ | `tests/Feature/Core/TermsTest.php` |
+| B §۶.B1 (B-T31) | کد OTP/شماره کامل در audit_logs/پاسخ HTTP/لاگ برنامه نیست؛ تنها استثنا خط LogSmsDriver (با شماره ماسک) — با mutation دستی قرمز اثبات شد | B-T31 | ✅ | `tests/Feature/Identity/PrivacyScanTest.php` |
+| B §۹ (B-T32) | هدر noindex/nofollow + no-store برای /login، /auth/*، /register/*، /account/*، /terms/accept | B-T32 | ✅ | `tests/Feature/Core/SecurityHeadersTest.php` |
+| B §۵ (rename) | مسیر پذیرش مجدد هم‌تراز جدول مسیرهای سند: GET/POST `/terms/accept` (قبلاً /accept-terms) | B-T27 مجدد | ✅ | `tests/Feature/Identity/AcceptTermsFlowTest.php` |
+
+## وضعیت اسلایس S2
+
+| مورد | وضعیت |
+|---|---|
+| US-B-01 تا B-04 + B-10 | ✅ کامل؛ B-T01..B-T27 و B-T31/B-T32 سبز |
+| US-B-05 (از S3) | ✅ زودتر انجام شد (خروج) |
+| US-B-10 تعریف استوری | فایل `B-identity.stories.md` در بسته سند نبود؛ طبق `traceability.md` معیارها مستقیماً از شناسه‌های فلو استخراج شد: B-T31 + B-T32 [فرض ثبت‌شده] |
+| route rename | `/accept-terms` → `/terms/accept`؛ ثبت گروه auth قبل از `/terms/{version}` برای اولویت تطبیق |
 
 ## وضعیت ابزارهای کیفیت (S1)
 
