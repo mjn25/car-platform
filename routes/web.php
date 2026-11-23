@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Ads\Http\Controllers\PanelAdController;
 use App\Modules\Core\Http\Controllers\TermsPageController;
 use App\Modules\Identity\Http\Controllers\AcceptTermsController;
 use App\Modules\Identity\Http\Controllers\AuthOtpController;
@@ -63,4 +64,15 @@ Route::middleware('guest')->group(function (): void {
         ->name('register.complete.form');
     Route::post('/register/complete', [RegisterController::class, 'complete'])
         ->name('register.complete')->middleware('throttle:10,1');
+});
+
+// E §13.1 (slice S4): the ad panel — ownership-only binding, foreign ads 404
+Route::middleware(['auth', 'terms.accepted', 'user.active'])->prefix('panel')->name('panel.')->group(function (): void {
+    // creating a draft happens on GET create AND on POST /ads (E §6.1)
+    Route::get('/ads/create', [PanelAdController::class, 'store'])->name('ads.create');
+    Route::post('/ads', [PanelAdController::class, 'store'])->name('ads.store');
+    Route::get('/ads/{ad}/edit', [PanelAdController::class, 'edit'])->name('ads.edit');
+    Route::put('/ads/{ad}', [PanelAdController::class, 'update'])->name('ads.update');
+    Route::get('/ads/{ad}', [PanelAdController::class, 'preview'])->name('ads.preview');
+    Route::post('/ads/{ad}/submit', [PanelAdController::class, 'submit'])->name('ads.submit')->middleware('throttle:10,1');
 });

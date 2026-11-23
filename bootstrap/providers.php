@@ -1,12 +1,14 @@
 <?php
 
 use App\Modules\Admin\AdminServiceProvider;
+use App\Modules\Ads\AdsServiceProvider;
 use App\Modules\Core\CoreServiceProvider;
 use App\Modules\Identity\IdentityServiceProvider;
 use App\Providers\AppServiceProvider;
 
 return [
     AppServiceProvider::class,
+    AdsServiceProvider::class,
     CoreServiceProvider::class,
     IdentityServiceProvider::class,
     AdminServiceProvider::class,

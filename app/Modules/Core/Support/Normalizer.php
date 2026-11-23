@@ -70,4 +70,18 @@ final class Normalizer
 
         return mb_strtolower($s);
     }
+
+    /** Latin digits -> Persian digits (display only, e.g. generated ad titles). */
+    public static function faDigits(string $s): string
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            for ($i = 0; $i <= 9; $i++) {
+                $map[(string) $i] = mb_chr(0x06F0 + $i); // فارسی
+            }
+        }
+
+        return strtr($s, $map);
+    }
 }

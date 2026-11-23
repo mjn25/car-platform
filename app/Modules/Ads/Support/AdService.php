@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Modules\Ads\Support;
+
+use App\Modules\Ads\Contracts\AdDraftData;
+use App\Modules\Ads\Contracts\ModerationGate;
+use App\Modules\Ads\Events\AdPendingReview;
+use App\Modules\Ads\Events\AdSubmitted;
+use App\Modules\Ads\Models\Ad;
+use App\Modules\Ads\Models\AdImage;
+use App\Modules\Ads\Models\AdRevision;
+use App\Modules\Core\Support\Audit\Actor;
+use App\Modules\Core\Support\Audit\AuditLogger;
+use App\Modules\Core\Support\Audit\Subject;
+use App\Modules\Core\Support\Normalizer;
+use App\Modules\Core\Support\Settings\Settings;
+use App\Modules\Identity\Contracts\UserDirectory;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * E §6: the ad flows. createDraft (§6.1, T1), saveDraft (§6.3, soft
+ * validation), submit (§6.2 — the EXACT step order, everything inside one
+ * transaction with the ad AND user rows locked; the ad stays draft/rejected
+ * on ANY step failure).
+ */
+final class AdService
+{
+    /** E §6.1 [assumption]: open drafts per user. */
+    private const MAX_OPEN_DRAFTS = 10;
+
+    /** T1: create an empty draft; contact_phone is a SNAPSHOT of the account. */
+    public static function createDraft(object $user): Ad
+    {
+        $record = app(UserDirectory::class)->find((int) $user->id);
+        if ($record === null || $record->status !== 'active') {
+            // E-T05: a suspended/banned user can never open a draft
+            throw new RuntimeException(__('ads.errors.user_not_active'));
+        }
+
+        $openDrafts = Ad::query()
+            ->where('user_id', (int) $user->id)
+            ->where('status', Ad::STATUS_DRAFT)
+            ->count();
+        if ($openDrafts >= self::MAX_OPEN_DRAFTS) {
+            throw new RuntimeException(__('ads.errors.draft_limit'));
+        }
+
+        return AdStateMachine::createDraft([
+            'user_id' => (int) $user->id,
+            'contact_phone' => $record->phone,
+            'description' => '',
+        ], 'user', (int) $user->id);
+    }
+
+    /**
+     * §6.3: soft save of a draft — provided fields only; the ad stays draft.
+     *
+     * @param  array<string, mixed>  $input
+     */
+    public static function saveDraft(Ad $ad, int $userId, array $input): Ad
+    {
+        if ((int) $ad->user_id !== $userId) {
+            abort(404); // §13.1: existence is not disclosed to non-owners
+        }
+        if ($ad->status !== Ad::STATUS_DRAFT) {
+            // S4 scope: only draft editing lives here (rejected edit = S6)
+            throw new AdSubmitException(__('ads.errors.not_editable'));
+        }
+
+        [$errors, $data] = AdValidator::checkSoft($input);
+        if ($errors !== []) {
+            throw new AdValidationException($errors);
+        }
+
+        $ad->fill($data);
+        $ad->row_version += 1;
+        $ad->save();
+
+        return $ad->fresh() ?? $ad;
+    }
+
+    /**
+     * §6.2: the submit pipeline. Steps run in the documented order; ANY
+     * failure keeps the ad in draft/rejected. Status may end ONLY in
+     * pending_review (never active — E-T15).
+     *
+     * @throws AdValidationException field errors
+     * @throws AdSubmitException already-submitted / limits
+     */
+    public static function submit(Ad $ad, object $user): Ad
+    {
+        [$submitted] = DB::transaction(function () use ($ad, $user): array {
+            // 1: lock the ad row AND the user row (limits vs concurrent submits)
+            $locked = Ad::query()->lockForUpdate()->findOrFail((int) $ad->id);
+            $userRow = DB::table('users')->where('id', (int) $user->id)->lockForUpdate()->first();
+
+            // 2: idempotency (double click / two tabs) — E-T03
+            if (! in_array($locked->status, [Ad::STATUS_DRAFT, Ad::STATUS_REJECTED], true)) {
+                throw new AdSubmitException(__('ads.errors.already_submitted'));
+            }
+
+            // 3: user must be active
+            if ($userRow === null || $userRow->status !== 'active') {
+                throw new RuntimeException(__('ads.errors.user_not_active'));
+            }
+
+            // 4: FULL field validation (§7) on the STORED data
+            [$errors] = AdValidator::checkFull($locked->only(AdValidator::fields()));
+            if ($errors !== []) {
+                throw new AdValidationException($errors);
+            }
+
+            // 5: image count between min and max
+            $minImages = (int) Settings::get('ads.min_images');
+            $maxImages = (int) Settings::get('ads.max_images');
+            $imageCount = AdImage::query()->where('ad_id', (int) $locked->id)->whereNull('deleted_at')->count();
+            if ($imageCount < $minImages) {
+                // E-T14
+                throw new AdValidationException(['images' => __('ads.validation.images_min', ['n' => $minImages])]);
+            }
+            if ($imageCount > $maxImages) {
+                throw new AdValidationException(['images' => __('ads.validation.images_max', ['n' => $maxImages])]);
+            }
+
+            // 6: content violations — hard, field error on description (§7.2)
+            $gate = app(ModerationGate::class);
+            [$brandName, $modelName] = self::catalogNames((int) $locked->brand_id, (int) $locked->model_id);
+            $violations = $gate->contentViolations(new AdDraftData(
+                (string) $locked->description,
+                (string) ($locked->title ?? ''),
+                $brandName,
+                $modelName
+            ));
+            if ($violations !== []) {
+                throw new AdValidationException(['description' => implode(' ', $violations)]);
+            }
+
+            // 7: limits — NOT a rejection; the ad stays draft with a retry time (E-T18)
+            $limits = $gate->checkLimits($user, $locked, 'submit');
+            if (! $limits->ok) {
+                $retry = $limits->retryAt !== null ? ' '.$limits->retryAt->format('Y-m-d H:i') : '';
+                throw new AdSubmitException(__('ads.errors.limit_reached', ['reason' => (string) $limits->reason]).$retry);
+            }
+
+            // 8: title/slug built ONCE (frozen afterwards, E-T20); resubmit revision
+            $wasRejected = $locked->status === Ad::STATUS_REJECTED;
+            if ($locked->first_submitted_at === null) {
+                [$title, $slug] = self::buildTitleSlug($locked);
+                $locked->title = $title;
+                $locked->slug = $slug;
+                $locked->save(); // persist BEFORE the machine reloads the row
+            }
+            if ($wasRejected) {
+                // E-T19: resubmission snapshots the fields BEFORE the re-entry
+                self::writeRevision($locked, 'resubmit', 'user', (int) $user->id);
+            }
+
+            // 9: T2 → pending_review (NEVER active directly)
+            $from = (string) $locked->status;
+            $transitioned = AdStateMachine::transition($locked, Ad::STATUS_PENDING_REVIEW, 'user', (int) $user->id, 'SUBMIT');
+
+            // 10: ad.submitted audit (decision = the review mode the ad entered)
+            AuditLogger::record(
+                'ad.submitted',
+                Actor::user((int) $user->id),
+                Subject::make('ad', (int) $transitioned->id),
+                ['decision' => (string) $transitioned->review_mode],
+                false
+            );
+
+            return [$transitioned, $from];
+        }, 3);
+
+        // 11: events AFTER commit (E §12)
+        event(new AdSubmitted((int) $submitted->id, (int) $user->id, Ad::STATUS_PENDING_REVIEW));
+        event(new AdPendingReview((int) $submitted->id, (string) $submitted->review_mode, 'submit'));
+
+        return $submitted;
+    }
+
+    /** §6.4: title/slug are generated from the catalog and frozen at first submit. */
+    /** @return array{0: string, 1: string} */
+    private static function buildTitleSlug(Ad $ad): array
+    {
+        $brand = DB::table('brands')->where('id', (int) $ad->brand_id)->first();
+        $model = DB::table('car_models')->where('id', (int) $ad->model_id)->first();
+        $trim = $ad->trim_id !== null ? DB::table('trims')->where('id', (int) $ad->trim_id)->first() : null;
+
+        $year = (int) $ad->year;
+        $titleYear = Normalizer::faDigits((string) $year); // Persian digits in the display title
+
+        $title = ($brand->name_fa ?? '').' '.($model->name_fa ?? '');
+        $slug = ($brand->slug ?? '').'-'.($model->slug ?? '');
+        if ($trim !== null) {
+            $title .= ' ['.$trim->name_fa.']';
+            if ($trim->slug !== null && $trim->slug !== '') {
+                $slug .= '-'.$trim->slug;
+            }
+        }
+        $title .= ' '.$titleYear;
+        $slug .= '-'.$year;
+
+        $slug = strtolower((string) preg_replace('/[^a-z0-9-]+/', '-', $slug));
+        $slug = (string) preg_replace('/-+/', '-', trim($slug, '-'));
+
+        return [mb_substr($title, 0, 160), mb_substr($slug, 0, 190)];
+    }
+
+    /** @return array{0: string, 1: string} */
+    private static function catalogNames(int $brandId, int $modelId): array
+    {
+        $brand = DB::table('brands')->where('id', $brandId)->first();
+        $model = DB::table('car_models')->where('id', $modelId)->first();
+
+        return [(string) ($brand->name_fa ?? ''), (string) ($model->name_fa ?? '')];
+    }
+
+    private static function writeRevision(Ad $ad, string $kind, string $byType, int $byId): void
+    {
+        AdRevision::create([
+            'ad_id' => (int) $ad->id,
+            'kind' => $kind,
+            'snapshot' => $ad->only(AdValidator::fields()),
+            'changed_fields' => null,
+            'changed_by_type' => $byType,
+            'changed_by_id' => $byId,
+            'created_at' => now('UTC'),
+        ]);
+    }
+}
