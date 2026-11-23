@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('version', 16);
             $table->string('title', 200);
             $table->longText('body'); // Markdown محدود (بدون HTML خام)
-            $table->char('body_sha256', 64);
+            $table->char('body_sha256', 64)->nullable(); // هنگام انتشار محاسبه می‌شود (A §۶.۱)؛ پیش‌نویس هش ندارد
             $table->string('status', 16); // draft | published | retired
             $table->boolean('requires_reacceptance')->default(false);
             $table->dateTime('published_at', 6)->nullable();

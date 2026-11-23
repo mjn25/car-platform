@@ -20,13 +20,26 @@
 | A §۵.۶ (prune) | legal hold + checkpoint | A-T12 | ✅ | `tests/Feature/Core/AuditLogTest.php` |
 | A §۵.۳ (کاتالوگ) | رویداد خارج از کاتالوگ | A-T13 | ✅ | `tests/Feature/Core/AuditLogTest.php` |
 | doc 001 §۶ (env) | هم‌زمانی .env.example و config | — (قرارداد) | ✅ | `tests/Unit/Core/EnvContractTest.php` |
+| A §۴.۶ (A-T01) | کلید ثبت‌نشده در set/get رد شود | A-T01 | ✅ | `tests/Feature/Core/SettingsTest.php` |
+| A §۴.۶ (A-T02) | رد زیر حداقل / بالای حداکثر / خارج از enum / نوع نادرست | A-T02 | ✅ | `tests/Feature/Core/SettingsTest.php` |
+| A §۴.۶ (A-T03) | دلیل تغییر اجباری (≥۱۰ نویسه) | A-T03 | ✅ | `tests/Feature/Core/SettingsTest.php` |
+| A §۴.۶ (A-T04) | تراکنش: override + تاریخچه old/new + لاگ settings.changed + پاک‌کردن کش؛ rollback هنگام شکست لاگ بحرانی | A-T04 | ✅ | `tests/Feature/Core/SettingsTest.php` |
+| A §۴.۵ (A-T05) | پیش‌فرض رجیستری با نوع درست (int/bool/enum) | A-T05 | ✅ | `tests/Feature/Core/SettingsTest.php` |
+| A §۴.۶ (A-T06) | requires_second_confirm: رد بدون تأیید دوم، رد با ادمین غیرمالک، موفق با مالک + نشان sensitive در لاگ | A-T06 | ✅ | `tests/Feature/Core/SettingsTest.php` |
+| A §۶.۲.۱/۵ (A-T14) | ویرایش/حذف سند published ممنوع | A-T14 | ✅ | `tests/Feature/Core/TermsTest.php` |
+| A §۶.۲.۳ (A-T15) | نسخه جاری = آخرین published با effective_at ≤ الان؛ آینده جاری نیست | A-T15 | ✅ | `tests/Feature/Core/TermsTest.php` |
+| A §۶.۲.۲ (A-T16) | body_sha256 درست، حساس به یک نویسه؛ انتشار فقط مالک؛ لاگ terms.published؛ بازنشستن نسخه قبلی | A-T16 | ✅ | `tests/Feature/Core/TermsTest.php` |
+| A §۶.۳ (A-T17) | قواعد pendingFor: بدون پذیرش / بدون اجبار / اجبار با نسخه جدید / پذیرش نسخه جدیدتر | A-T17 | ✅ | `tests/Feature/Core/TermsTest.php` |
+| A §۶.۲.۶ (seed) | نسخه راهنمای ۰٫۱ برای هر دو نوع، ایدمپوتنت | — (تست seeder) | ✅ | `tests/Feature/Core/TermsTest.php` |
 
-## وضعیت ابزارهای کیفیت (S0)
+## وضعیت ابزارهای کیفیت (S1)
 
 | ابزار | وضعیت |
 |---|---|
-| `php artisan test` | ✅ ۴۱ پاس، ۰ شکست |
-| Larastan (PHPStan سطح ۶) | ✅ بدون خطا (`phpstan.neon.dist`) |
+| `php artisan test` | ✅ ۷۴ پاس (۱۷۹ assertion)، ۰ شکست — شامل ۴۱ تست S0 |
+| Larastan (PHPStan سطح ۶) | ✅ بدون خطا؛ در سندباکس با `--memory-limit=1G` اجرا می‌شود (افزونه turbo سازگار PHP سفارشی سندباکس نیست) |
 | Pint | ✅ بدون تفاوت (`--dirty`) |
-| `composer audit` | ✅ بدون آسیب‌پذیری (۲ هشدار اولیه با ارتقای فریم‌ورک/symfony و جایگزینی larastan حل شد) |
-| MariaDB پرتابل در سندباکس | ⏳ در حال دانلود؛ تست‌های هم‌زمانی (E-T03 و…) از اسلایس‌های بعدی روی MySQL اجرا می‌شوند |
+| `composer audit` | ✅ بدون آسیب‌پذیری |
+| `gitleaks` | ⏳ در سندباکس نصب نیست؛ پیش از push روی لپ‌تاپ اجرا شود (DoD بند ۶) |
+| MariaDB (محلی، مسیر deb) | ✅ migrate:fresh + seeder + دود تست سرویس‌ها روی MariaDB 10.11 موفق؛ تست‌های هم‌زمانی از اسلایس‌های بعدی روی MySQL اجرا می‌شوند |
+| `.env` محلی | ✅ از قرارداد `.env.example` بازسازی شد (اسکلت خام لاراول جای آن مانده بود)؛ pepperهای dev تولید شد |

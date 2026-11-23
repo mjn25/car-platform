@@ -13,6 +13,9 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // A §۶.۲.۶: نسخه راهنمای شرایط/حریم خصوصی
+        $this->call(TermsSeeder::class);
+
         // User::factory(10)->create();
 
         User::factory()->create([
