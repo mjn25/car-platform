@@ -1,6 +1,3 @@
-<testsuite name="Architecture">
-    <directory>tests/Architecture</directory>
-</testsuite>
 <?php
 
 namespace Tests\Architecture;
@@ -100,7 +97,7 @@ class ArchitectureTest extends TestCase
     {
         $bad = [];
         foreach ($this->files('app/Modules/Core', '*.php') as $rel => $code) {
-            if (preg_match('#App\\\\Modules\\\\(?!Core\\\\)[A-Za-z0-9]+#', $code)) {
+            if (preg_match('#App\\\\Modules\\\\(?!Core\\\\)[A-Za-z0-9]+\\\\#', $code)) {
                 $bad[] = $rel;
             }
         }

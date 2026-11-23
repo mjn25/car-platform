@@ -25,7 +25,7 @@ final class TehranClock
         return self::at($at)->endOfDay();
     }
 
-    /** فقط برای لایه نمایش. خروجی مثل 1404/01/01 */
+    /** Presentation layer only. Output like 1404/01/01. */
     public static function toJalali(CarbonInterface $at): string
     {
         return Jalalian::fromCarbon(self::at($at))->format('Y/m/d');

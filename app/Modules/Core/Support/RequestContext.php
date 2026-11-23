@@ -23,7 +23,7 @@ final class RequestContext
         return strtoupper((string) Str::ulid());
     }
 
-    /** فقط request()->ip(). هدرهای forwarded باور نمی‌شوند مگر TrustProxies. */
+    /** request()->ip() only. Forwarded headers are not trusted unless TrustProxies is configured. */
     public function ip(): ?string
     {
         return request()->ip();

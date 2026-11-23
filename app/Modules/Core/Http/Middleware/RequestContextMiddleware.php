@@ -13,7 +13,7 @@ class RequestContextMiddleware
 
     public function handle(Request $request, Closure $next): Response
     {
-        // مقدار ارسالی کلاینت عمداً نادیده گرفته می‌شود.
+        // Client-supplied values are deliberately ignored.
         $this->context->setRequestId(RequestContext::generateId());
 
         $response = $next($request);

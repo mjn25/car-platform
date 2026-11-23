@@ -32,7 +32,7 @@ final class Phone
         return substr($normalized, 0, 4) . '***' . substr($normalized, -4);
     }
 
-    /** HMAC برای لاگ‌ها؛ هرگز شماره خام در لاگ نگذار. */
+    /** HMAC for logs; never log the raw phone number. */
     public static function hash(string $normalized): string
     {
         $pepper = (string) config('security.phone_pepper', '');

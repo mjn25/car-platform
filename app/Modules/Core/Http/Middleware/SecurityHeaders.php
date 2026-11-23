@@ -23,7 +23,7 @@ class SecurityHeaders
         }
 
         if (config('security.csp.enabled')) {
-            // ابتدا Report-Only؛ بعداً با تصمیم جدا به حالت اجباری.
+            // Report-Only first; enforced later under a separate decision.
             $h->set('Content-Security-Policy-Report-Only', (string) config('security.csp.policy'));
         }
 
