@@ -29,11 +29,11 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [LogoutController::class, 'destroy'])
         ->name('logout');
 
-    // B §6.B6 (US-B-06): own profile
+    // B §6.B6 (US-B-06): own profile — inactive accounts are logged out first
     Route::get('/account/profile', [ProfileController::class, 'show'])
-        ->name('account.profile.form')->middleware('terms.accepted');
+        ->name('account.profile.form')->middleware(['terms.accepted', 'user.active']);
     Route::put('/account/profile', [ProfileController::class, 'update'])
-        ->name('account.profile.update')->middleware(['terms.accepted', 'throttle:20,1']);
+        ->name('account.profile.update')->middleware(['terms.accepted', 'user.active', 'throttle:20,1']);
 });
 
 // A §6/B-T27: public pages of the current terms/privacy version

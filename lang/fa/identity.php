@@ -29,6 +29,12 @@ return [
         'logged_out' => 'از حساب خارج شدید.',
     ],
 
+    'account' => [
+        // B §6.B5.8: generic message — the internal reason is not shown (open question 6)
+        'inactive' => 'حساب شما در حال حاضر فعال نیست؛ برای پیگیری با پشتیبانی تماس بگیرید.',
+        'others_logged_out' => 'از همه دستگاه‌های دیگر خارج شدید.',
+    ],
+
     'profile' => [
         'updated' => 'پروفایل به‌روزرسانی شد.',
     ],
