@@ -68,7 +68,7 @@ final class LogoutTest extends TestCase
         $response->assertSessionHas('status');
 
         // session auth is gone: the next request behaves as a guest
-        $this->get('/accept-terms')->assertRedirect(route('login'));
+        $this->get('/terms/accept')->assertRedirect(route('login'));
 
         $log = DB::table('audit_logs')->where('event_type', 'user.logout')->first();
         $this->assertNotNull($log);
@@ -81,7 +81,7 @@ final class LogoutTest extends TestCase
     {
         $user = $this->makeUser();
         $this->acceptVersionOne($user);
-        // publish a new version → the user is held on /accept-terms
+        // publish a new version → the user is held on /terms/accept
         DB::table('terms_documents')->where('type', 'terms')
             ->update(['effective_at' => now('UTC')->subMinute()->format('Y-m-d H:i:s')]);
         $now = now('UTC')->format('Y-m-d H:i:s');
@@ -98,7 +98,7 @@ final class LogoutTest extends TestCase
         $response = $this->post('/logout');
 
         $response->assertRedirect(route('login'));
-        $this->get('/accept-terms')->assertRedirect(route('login'));
+        $this->get('/terms/accept')->assertRedirect(route('login'));
         $this->assertNotNull(DB::table('audit_logs')->where('event_type', 'user.logout')->first());
     }
 }

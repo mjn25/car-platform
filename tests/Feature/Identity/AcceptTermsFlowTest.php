@@ -11,7 +11,7 @@ use Tests\TestCase;
 
 /**
  * B §6.B1 (B-T27): a logged-in user who has not accepted the current terms
- * version (requires_reacceptance) is held on /accept-terms until acceptance;
+ * version (requires_reacceptance) is held on /terms/accept until acceptance;
  * terms/privacy pages stay readable meanwhile.
  */
 final class AcceptTermsFlowTest extends TestCase
@@ -75,8 +75,8 @@ final class AcceptTermsFlowTest extends TestCase
     #[Test]
     public function guests_are_kept_out_of_the_acceptance_flow(): void
     {
-        $this->get('/accept-terms')->assertRedirect(route('login'));
-        $this->post('/accept-terms', ['accept_terms' => '1'])->assertRedirect(route('login'));
+        $this->get('/terms/accept')->assertRedirect(route('login'));
+        $this->post('/terms/accept', ['accept_terms' => '1'])->assertRedirect(route('login'));
     }
 
     #[Test]
@@ -87,7 +87,7 @@ final class AcceptTermsFlowTest extends TestCase
         $this->actingAs($user);
 
         $this->get('/')->assertOk();
-        $this->get('/accept-terms')->assertRedirect('/');
+        $this->get('/terms/accept')->assertRedirect('/');
     }
 
     #[Test]
@@ -102,7 +102,7 @@ final class AcceptTermsFlowTest extends TestCase
         $this->get('/')->assertRedirect(route('terms.accept.form'));
 
         // the acceptance form and the public terms pages stay readable
-        $response = $this->get('/accept-terms');
+        $response = $this->get('/terms/accept');
         $response->assertOk();
         $response->assertSee('متن نسخه دو');
         $response->assertSee('name="terms_doc_ids[]"', false);
@@ -126,7 +126,7 @@ final class AcceptTermsFlowTest extends TestCase
             'terms_sha256s' => [$this->termsShaV1],
         ];
 
-        $response = $this->post('/accept-terms', $stale);
+        $response = $this->post('/terms/accept', $stale);
 
         $response->assertRedirect(route('terms.accept.form'));
         $response->assertSessionHas('error');
@@ -142,7 +142,7 @@ final class AcceptTermsFlowTest extends TestCase
         $newDocId = $this->publishV2();
         $this->actingAs($user);
 
-        $response = $this->post('/accept-terms', [
+        $response = $this->post('/terms/accept', [
             'accept_terms' => '1',
             'terms_doc_ids' => [$newDocId],
             'terms_version_ids' => ['0.2'],
@@ -174,7 +174,7 @@ final class AcceptTermsFlowTest extends TestCase
         $this->publishV2();
         $this->actingAs($user);
 
-        $this->post('/accept-terms', [
+        $this->post('/terms/accept', [
             'terms_doc_ids' => [DB::table('terms_documents')->where('version', '0.2')->value('id')],
             'terms_version_ids' => ['0.2'],
             'terms_sha256s' => [hash('sha256', 'متن نسخه دو')],

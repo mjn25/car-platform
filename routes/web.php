@@ -15,6 +15,20 @@ Route::get('/', function () {
 // target of Laravel's RedirectIfAuthenticated defaults; panel comes with module C
 Route::redirect('/home', '/')->name('home');
 
+// B §6.B1 (B-T27): re-acceptance of a new terms version
+// (doc route table B §5: GET/POST /terms/accept)
+// Registered BEFORE /terms/{version} so the literal segment wins.
+Route::middleware('auth')->group(function (): void {
+    Route::get('/terms/accept', [AcceptTermsController::class, 'show'])
+        ->name('terms.accept.form');
+    Route::post('/terms/accept', [AcceptTermsController::class, 'accept'])
+        ->name('terms.accept')->middleware('throttle:10,1');
+
+    // B §5: logout is reachable even while the user is held on the form
+    Route::post('/logout', [LogoutController::class, 'destroy'])
+        ->name('logout');
+});
+
 // A §6/B-T27: public pages of the current terms/privacy version
 Route::get('/terms', [TermsPageController::class, 'showTerms'])->name('terms.current');
 Route::get('/terms/{version}', [TermsPageController::class, 'showTermsVersion'])->name('terms.version');
@@ -37,16 +51,4 @@ Route::middleware('guest')->group(function (): void {
         ->name('register.complete.form');
     Route::post('/register/complete', [RegisterController::class, 'complete'])
         ->name('register.complete')->middleware('throttle:10,1');
-});
-
-// B §6.B1 (B-T27): re-acceptance of a new terms version
-Route::middleware('auth')->group(function (): void {
-    Route::get('/accept-terms', [AcceptTermsController::class, 'show'])
-        ->name('terms.accept.form');
-    Route::post('/accept-terms', [AcceptTermsController::class, 'accept'])
-        ->name('terms.accept')->middleware('throttle:10,1');
-
-    // B §5: logout is reachable even while the user is held on the form
-    Route::post('/logout', [LogoutController::class, 'destroy'])
-        ->name('logout');
 });
