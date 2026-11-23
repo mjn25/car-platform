@@ -51,6 +51,33 @@
 | C §۷.۱/§۷.۲ (C-T11/T13) | کاتالوگ مجوز ثابت در کد + ماتریس کامل §7.2 برای ۵ نقش سیستمی (مثبت و منفی)؛ مجوزهای ★ فقط مالک؛ مجوز ناشناخته fail-closed | C-T11/T13 | ✅ | `tests/Feature/Admin/AdminRolesTest.php` |
 | C §۵/§۶ (C-T31) | اسکن مسیرها: مجموعه مسیرهای admin قفل است و هر مسیر محتوایی `admin.auth + admin.enrolled + admin.permission` دارد؛ استثناهای مستند: login/2FA/logout (پیش‌احراز) و home/password (حساب خود) | C-T31 | ✅ | `tests/Feature/Admin/AdminRolesTest.php` |
 | C §۴.۶ (A) | `OwnerPrivilege` واقعی جایگزین Null (singleton در AdminServiceProvider، بعد از Core) | — | ✅ | `tests/Feature/Admin/AdminRolesTest.php` |
+| C §۶.۲.۶/§۱۰.۱۶ (C-T07) | `must_change_password` همه مسیرها را می‌بندد (میدل‌ور)؛ تغییر رمز: رمز فعلی + سیاست + حذف همه نشست‌ها + لاگ بحرانی `admin.password_changed` | C-T07 | ✅ | `tests/Feature/Admin/AdminAccountTest.php` |
+| C §۱۰.۱۶ (C-T10) | تولید مجدد کدهای بازیابی با Re-auth؛ نمایش یک‌بار؛ هش‌شده در DB؛ کد قدیمی بی‌اثر، کد جدید یک‌بارمصرف | C-T10 | ✅ | `tests/Feature/Admin/AdminAccountTest.php` |
+| C §۱۰.۱۶ | فهرست نشست‌های خود + تاریخچه ورود (audit) + خروج از بقیه نشست‌ها | — | ✅ | `tests/Feature/Admin/AdminAccountTest.php` |
+| C §۱۰.۱۵ (C-T14/C-T29) | مدیریت ادمین‌ها (مالک): ساخت با رمز موقت یک‌بارنمایش + `must_change_password`؛ تغییر نقش/غیرفعال/فعال/ریست 2FA/خروج نشست‌ها همه با Re-auth + دلیل ≥۱۰؛ مالک خودش را غیرفعال/تنزل نمی‌کند؛ همیشه ≥۱ مالک فعال؛ لاگ‌های admin.created/disabled/enabled/role_changed/2fa_reset | C-T14/C-T29 | ✅ | `tests/Feature/Admin/AdminManagementTest.php` |
+| C §۸.۱/§۶.۴ (C-T15/C-T16) | گیت Re-auth: پنجره `admin.reauth_minutes`؛ منقضی → رمز فعلی لازم؛ دلیل کوتاه رد؛ لاگ `admin.reauth_passed` | C-T15/C-T16 | ✅ | `tests/Feature/Admin/AdminManagementTest.php`, `AdminUserStatusTest.php`, `AdminSettingsTest.php` |
+| C §۱۰.۱۴ (C-T27) | نمایشگر لاگ حسابرسی (فقط مالک): فیلترها + صفحه‌بندی ۲۵ + زمان شمسی/UTC + بنر زنجیره از آخرین `audit:verify`؛ فقط‌خواندنی کامل (PUT/POST/DELETE → 405) | C-T27 | ✅ | `tests/Feature/Admin/AdminAuditTest.php` |
+| C §۱۰.۱۲ (C-T25) | صفحه تنظیمات: گروه‌بندی رجیستری + برچسب فارسی + بازه/enum؛ ذخیره فقط با `Settings::set` و دلیل؛ مقادیر خارج بازه رد؛ تاریخچه هر کلید؛ کلید حساس Re-auth + تأیید دوم؛ هشدار اثر | C-T25 | ✅ | `tests/Feature/Admin/AdminSettingsTest.php` |
+| C §۱۰.۳ (C-T17) | کاربران: شماره ماسک در فهرست؛ نمایش کامل با `users.view_phone` + لاگ بحرانی `admin.viewed_user`؛ جستجوی شماره کامل لاگ می‌شود؛ پرونده بدون IP فنی؛ خط زمانی با `users.view_timeline` + لاگ `admin.viewed_user_timeline` و بدون IP/UA | C-T17 | ✅ | `tests/Feature/Admin/AdminUsersTest.php` |
+| C §۵.۵ (C §۱۲) | یادداشت داخلی: جدول فقط‌افزودنی `admin_notes` + لاگ `admin.note_added`؛ در پاسخ کاربر نهایی هرگز ظاهر نمی‌شود | — | ✅ | `tests/Feature/Admin/AdminUsersTest.php` |
+| C §۱۰.۳/B7 (C-T13/C-T15/C-T20/B-T26) | تعلیق/رفع/مسدودی: ماتریس انتقال B7 در `UserAdminService`؛ دلیل عمومی+داخلی؛ حذف فوری نشست‌ها؛ ban و banned→suspended فقط مالک با Re-auth؛ تغییر نوع فقط مالک؛ مسیر گروهی وجود ندارد | C-T13/C-T15/C-T20/B-T26 | ✅ | `tests/Feature/Admin/AdminUserStatusTest.php` |
+| C §۱۰.۰ (C-T32) | خانه: کارت‌ها فقط با مجوز نقش (HTTP)؛ داده از AdminQuery ماژول‌ها با کش ۶۰ ثانیه؛ بنر سلامت + هشدار امنیتی ۲۴ساعته؛ منوی اسکلت gated | C-T32 | ✅ | `tests/Feature/Admin/AdminHomeCardsTest.php` |
+| C §۵/§۷ (C-T11) | ماتریس مجوزها با HTTP برای صفحات جدید این اسلایس (users.view/view_phone/view_timeline، notes.write، audit.view، settings.view/edit، admins.manage، users.suspend/ban/change_type) — مثبت و منفی | C-T11 | ✅ | `AdminUsersTest`, `AdminAuditTest`, `AdminSettingsTest`, `AdminManagementTest`, `AdminUserStatusTest` |
+
+## وضعیت اسلایس S3b
+
+| مورد | وضعیت |
+|---|---|
+| US-C-15 حساب من | ✅ نشست‌ها + تاریخچه ورود + کدهای بازیابی با Re-auth + خروج از بقیه؛ میدل‌ور `admin.must_change` |
+| US-C-14 مدیریت ادمین‌ها | ✅ ساخت/نقش/غیرفعال/فعال/ریست 2FA/خروج نشست‌ها؛ حفاظ‌های مالک |
+| US-C-13 لاگ حسابرسی | ✅ نمایشگر فقط‌خواندنی + بنر زنجیره (Core: AuditQuery + ChainStatus) |
+| US-C-11 تنظیمات سایت | ✅ گروه‌بندی + بازه + دلیل + Re-auth حساس + تاریخچه |
+| US-C-09 کاربران | ✅ فهرست/پرونده/خط زمانی/یادداشت؛ Identity: قرارداد `UserDirectory` + `UserRecord` + `UserAdminQuery` |
+| US-C-10 تعلیق/مسدودی | ✅ ماتریس B7 در `UserAdminService` + رویدادهای `UserStatusChanged`/`UserTypeChanged`؛ ستون `status_reason_public` [فرض B7] |
+| US-C-06 خانه | ✅ کارت‌های مجاز نقش + کش ۶۰ ثانیه + منوی اسکلت |
+| کارت‌های آگهی/نظرات/گزارش‌ها در خانه | ⬜ با ماژول‌های E/P/K (اسلایس‌های بعدی) |
+| خروجی لاگ (audit.export ★) و افشای IP (§۱۱) | ⬜ اسلایس‌های بعدی (C-17/C-26) |
+| ماتریس کامل C-T11 برای مجوزهای آگهی | ⬜ با اسلایس S8 (صفحات آگهی) |
 
 ## وضعیت اسلایس S3
 
@@ -60,7 +87,7 @@
 | US-B-06 (پروفایل) | ✅ GET/PUT `/account/profile` + B-T28/B-T30 |
 | US-B-08/US-B-09 (وضعیت حساب، خروج از دستگاه‌های دیگر) | ✅ `user.active` میدل‌ور + `/account/sessions/logout-others` |
 | US-C-01..C-05 (احراز و نقش ادمین) | ✅ create-owner + ورود رمز+2FA + نشست جدا + کاتالوگ مجوز و نقش‌های سیستم |
-| صفحات محتوایی داشبورد (C1/C2/C5/C14/C17...) | ⬜ اسلایس بعدی — بعد از آن ماتریس C-T11 با HTTP کامل می‌شود |
+| صفحات محتوایی داشبورد | ✅ اسلایس S3b — خانه، کاربران، تعلیق/مسدودی، تنظیمات، لاگ، ادمین‌ها، حساب من (جزئیات جدول S3b) |
 
 ## وضعیت اسلایس S2
 
