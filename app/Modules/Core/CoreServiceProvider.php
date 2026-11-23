@@ -16,8 +16,8 @@ class CoreServiceProvider extends ServiceProvider
     {
         $this->app->singleton(RequestContext::class);
 
-        // Until module C provides the real owner-role check, sensitive
-        // operations fail closed (A §4.6).
+        // A §4.6: fail-closed default — the AdminServiceProvider of module C
+        // (registered later) replaces this with the real owner-role check.
         $this->app->singleton(AdminPrivilege::class, NullAdminPrivilege::class);
     }
 

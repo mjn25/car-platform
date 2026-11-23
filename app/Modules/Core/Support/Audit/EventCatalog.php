@@ -36,6 +36,13 @@ final class EventCatalog
         'ad.purged' => ['critical' => true, 'meta' => []],
         'admin.viewed_user' => ['critical' => true, 'meta' => ['legal_request_id']],
         'admin.viewed_ad_private' => ['critical' => false, 'meta' => []],
+        // C §12: admin dashboard events
+        'admin.login' => ['critical' => false, 'meta' => ['new_device']],
+        'admin.login_failed' => ['critical' => false, 'meta' => ['reason']], // hashed coarse reason, no email
+        'admin.2fa_enabled' => ['critical' => false, 'meta' => []],
+        'admin.2fa_failed' => ['critical' => false, 'meta' => []],
+        'admin.created' => ['critical' => true, 'meta' => ['role']],
+        'admin.reauth_passed' => ['critical' => false, 'meta' => []],
     ];
 
     /** Banned meta keys (A §5.5). */

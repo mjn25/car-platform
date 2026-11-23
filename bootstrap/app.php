@@ -1,5 +1,10 @@
 <?php
 
+use App\Modules\Admin\Console\Commands\CreateOwnerCommand;
+use App\Modules\Admin\Http\Middleware\AdminAuthenticate;
+use App\Modules\Admin\Http\Middleware\AdminIpAllowlist;
+use App\Modules\Admin\Http\Middleware\AdminPermission;
+use App\Modules\Admin\Http\Middleware\EnsureAdminEnrolled;
 use App\Modules\Core\Http\Middleware\ForceHttps;
 use App\Modules\Core\Http\Middleware\NoIndexForPrivate;
 use App\Modules\Core\Http\Middleware\RequestContextMiddleware;
@@ -9,17 +14,23 @@ use App\Modules\Identity\Http\Middleware\EnsureUserActive;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Support\Facades\Route;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // C §5/§6: admin panel routes (separate guard/session from end users)
+            Route::middleware('web')->group(base_path('routes/admin.php'));
+        }
     )
     ->withCommands([
         VerifyAuditChainCommand::class,
         ReplayAuditCommand::class,
         PruneAuditCommand::class,
+        CreateOwnerCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->prepend([
@@ -33,8 +44,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'terms.accepted' => EnsureTermsAccepted::class,
             'user.active' => EnsureUserActive::class,
+            'admin.ip_allowlist' => AdminIpAllowlist::class,
+            'admin.auth' => AdminAuthenticate::class,
+            'admin.enrolled' => EnsureAdminEnrolled::class,
+            'admin.permission' => AdminPermission::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
-    })->create();
+    })
+    ->create();

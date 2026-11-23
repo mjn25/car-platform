@@ -40,6 +40,17 @@
 | B §۶.B5.8 (US-B-08) | میدل‌ور `user.active`: حسابی که وضعیتش suspended/banned شود در اولین درخواست بعدی از نشست خارج می‌شود؛ پیام عمومی بدون افشای دلیل داخلی (پرسش باز ۶ در انتظار)؛ `/logout` و `/terms/accept` معاف‌اند | — | ✅ | `tests/Feature/Identity/AccountStatusTest.php` |
 | B §۶.B5.7 (US-B-09) | POST `/account/sessions/logout-others`: همه ردیف‌های sessions همین کاربر به‌جز نشست جاری حذف؛ نشست کاربر دیگر دست‌نخورده؛ کاربر با شرایط معلق قبل از حذف به `/terms/accept` هدایت می‌شود | — | ✅ | `tests/Feature/Identity/SessionLogoutTest.php` |
 | B §۶.B1 (rework) | فیلدهای ثبت‌نام هم‌تراز سند v2.0: business_name (۳–۱۲۰)، address (۱۰–۳۰۰ فقط showroom/dealership)، city_id، name (۲–۸۰ فقط personal)، دو پذیرش صریح؛ فیلدهای منسوخ v1 حذف شد | B-T19 | ✅ | `tests/Feature/Identity/RegisterCompleteTest.php` |
+| C §۶.۱ (C-T09) | `admin:create-owner` تعاملی — تنها راه ساخت مالک؛ هیچ رمز ثابتی در seeder/.env نیست؛ رمز hashed | C-T09 | ✅ | `tests/Feature/Admin/AdminAuthTest.php` |
+| C §۵.۱/§۶.۱ (C-T07) | سیاست رمز ادمین: حداقل `admin.password_min_length` + رد رمزهای رایج | C-T07 | ✅ | `tests/Feature/Admin/AdminAuthTest.php` |
+| C §۶.۲ (C-T02) | قفل ورود به‌ازای ایمیل **و** IP؛ پیام یکسان برای ایمیل موجود/ناموجود و disabled؛ لاگ `admin.login_failed` با reason هش‌شده بدون ایمیل | C-T02 | ✅ | `tests/Feature/Admin/AdminAuthTest.php` |
+| C §۶.۲.۲ (C-T05) | `admin.ip_allowlist` غیرخالی و IP بیرون → 404 روی همه مسیرهای admin پیش از هر بررسی | C-T05 | ✅ | `tests/Feature/Admin/AdminAuthTest.php` |
+| C §۶.۲.۵ (C-T01/T10) | بدون 2FA هیچ صفحه‌ای باز نمی‌شود؛ TOTP (RFC 6238، ±۱ گام) با وکتورهای RFC؛ کدهای بازیابی هش‌شده و یک‌بارمصرف؛ ۵ خطا → قفل؛ لاگ 2fa_failed | C-T01/T10 | ✅ | `tests/Feature/Admin/AdminAuthTest.php` |
+| C §۵.۲ (C-T03) | نشست ادمین در جدول جدا `admin_sessions` + کوکی جدا `admin_session` (شناسه ۴۰ نویسه، جدید در هر ورود) | C-T03 | ✅ | `tests/Feature/Admin/AdminSessionTest.php` |
+| C §۶.۳ (C-T04/T06) | بی‌فعالیتی > `session_idle_minutes` یا عمر > `session_max_hours` → خروج و حذف ردیف؛ ادمین disabled در اولین دسترسی خارج و ردیفش حذف می‌شود | C-T04/T06 | ✅ | `tests/Feature/Admin/AdminSessionTest.php` |
+| C §۵ (C-T08/T30) | کاربر عادی به `/admin/*` → 403؛ مهمان → redirect login؛ هدرهای noindex/no-store برای admin/* (از S2) | C-T08/T30 | ✅ | `tests/Feature/Admin/AdminSessionTest.php` |
+| C §۷.۱/§۷.۲ (C-T11/T13) | کاتالوگ مجوز ثابت در کد + ماتریس کامل §7.2 برای ۵ نقش سیستمی (مثبت و منفی)؛ مجوزهای ★ فقط مالک؛ مجوز ناشناخته fail-closed | C-T11/T13 | ✅ | `tests/Feature/Admin/AdminRolesTest.php` |
+| C §۵/§۶ (C-T31) | اسکن مسیرها: مجموعه مسیرهای admin قفل است و هر مسیر محتوایی `admin.auth + admin.enrolled + admin.permission` دارد؛ استثناهای مستند: login/2FA/logout (پیش‌احراز) و home/password (حساب خود) | C-T31 | ✅ | `tests/Feature/Admin/AdminRolesTest.php` |
+| C §۴.۶ (A) | `OwnerPrivilege` واقعی جایگزین Null (singleton در AdminServiceProvider، بعد از Core) | — | ✅ | `tests/Feature/Admin/AdminRolesTest.php` |
 
 ## وضعیت اسلایس S3
 
@@ -48,7 +59,8 @@
 | US-B-05 (خروج) | ✅ زودتر از موعد (اولین آیتم S3) |
 | US-B-06 (پروفایل) | ✅ GET/PUT `/account/profile` + B-T28/B-T30 |
 | US-B-08/US-B-09 (وضعیت حساب، خروج از دستگاه‌های دیگر) | ✅ `user.active` میدل‌ور + `/account/sessions/logout-others` |
-| US-C-01..C-05 (احراز و نقش ادمین) | ⬜ بعدی — یعنی کل موارد B اسلایس S3 کامل شد |
+| US-C-01..C-05 (احراز و نقش ادمین) | ✅ create-owner + ورود رمز+2FA + نشست جدا + کاتالوگ مجوز و نقش‌های سیستم |
+| صفحات محتوایی داشبورد (C1/C2/C5/C14/C17...) | ⬜ اسلایس بعدی — بعد از آن ماتریس C-T11 با HTTP کامل می‌شود |
 
 ## وضعیت اسلایس S2
 

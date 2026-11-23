@@ -13,7 +13,7 @@ final class SettingRegistry
 {
     public const TYPES = ['int', 'bool', 'string', 'json', 'enum'];
 
-    public const GROUPS = ['otp', 'auth', 'ads', 'retention', 'payments', 'rank', 'limits'];
+    public const GROUPS = ['otp', 'auth', 'ads', 'retention', 'payments', 'rank', 'limits', 'admin'];
 
     /**
      * A §4.3 structure of each key:
@@ -87,6 +87,19 @@ final class SettingRegistry
         'limits.min_interval_seconds.showroom' => ['type' => 'int', 'default' => 0, 'min' => 0, 'max' => null, 'enum' => null, 'group' => 'limits', 'sensitive' => false, 'requires_second_confirm' => false],
         'limits.min_interval_seconds.dealership' => ['type' => 'int', 'default' => 0, 'min' => 0, 'max' => null, 'enum' => null, 'group' => 'limits', 'sensitive' => false, 'requires_second_confirm' => false],
         'limits.min_interval_seconds.broker' => ['type' => 'int', 'default' => 0, 'min' => 0, 'max' => null, 'enum' => null, 'group' => 'limits', 'sensitive' => false, 'requires_second_confirm' => false],
+
+        // ---- Admin dashboard (C §13) ----
+        'admin.session_idle_minutes' => ['type' => 'int', 'default' => 30, 'min' => 5, 'max' => 120, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.session_max_hours' => ['type' => 'int', 'default' => 8, 'min' => 1, 'max' => 24, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.reauth_minutes' => ['type' => 'int', 'default' => 10, 'min' => 1, 'max' => 60, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.login_max_failures' => ['type' => 'int', 'default' => 5, 'min' => 3, 'max' => 20, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.login_lock_minutes' => ['type' => 'int', 'default' => 15, 'min' => 5, 'max' => 1440, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.password_min_length' => ['type' => 'int', 'default' => 12, 'min' => 10, 'max' => 64, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.ip_allowlist' => ['type' => 'json', 'default' => [], 'min' => null, 'max' => null, 'enum' => null, 'group' => 'admin', 'sensitive' => true, 'requires_second_confirm' => true],
+        'admin.bulk_max' => ['type' => 'int', 'default' => 50, 'min' => 1, 'max' => 200, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.export_max_rows' => ['type' => 'int', 'default' => 5000, 'min' => 100, 'max' => 50000, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'admin.export_link_minutes' => ['type' => 'int', 'default' => 15, 'min' => 5, 'max' => 60, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
+        'tags.max_per_user' => ['type' => 'int', 'default' => 10, 'min' => 1, 'max' => 30, 'enum' => null, 'group' => 'admin', 'sensitive' => false, 'requires_second_confirm' => false],
     ];
 
     public static function has(string $key): bool

@@ -1,0 +1,31 @@
+<?php
+
+use App\Modules\Admin\Http\Controllers\AdminAuthController;
+use App\Modules\Admin\Http\Controllers\AdminHomeController;
+use Illuminate\Support\Facades\Route;
+
+// C §5/§6: admin dashboard routes. Everything under /admin is noindex/no-store
+// (config('security.private_paths')). The pending-2FA routes accept the
+// password-pending state; every CONTENT route carries admin.permission.
+Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): void {
+    // C1: login — pre-auth routes (C-T31 exceptions are only these + home/logout/password-change)
+    Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('admin.login.form');
+    Route::post('/login', [AdminAuthController::class, 'login'])->name('admin.login')->middleware('throttle:20,1');
+
+    Route::get('/two-factor/setup', [AdminAuthController::class, 'showSetup'])->name('admin.2fa.setup.form');
+    Route::post('/two-factor/setup', [AdminAuthController::class, 'confirmSetup'])->name('admin.2fa.setup')->middleware('throttle:20,1');
+    Route::get('/two-factor/challenge', [AdminAuthController::class, 'showChallenge'])->name('admin.2fa.challenge.form');
+    Route::post('/two-factor/challenge', [AdminAuthController::class, 'verifyChallenge'])->name('admin.2fa.challenge')->middleware('throttle:20,1');
+
+    // leaving must always work (same exemption as the end-user logout)
+    Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
+
+    // full panel access: separate admin session + confirmed 2FA
+    Route::middleware(['admin.auth', 'admin.enrolled'])->group(function (): void {
+        Route::get('/', [AdminHomeController::class, 'index'])->name('admin.home');
+
+        // C §6.2.6/§10.16 (C-T07): forced password change before anything else
+        Route::get('/account/password', [AdminAuthController::class, 'showPasswordChange'])->name('admin.password.form');
+        Route::post('/account/password', [AdminAuthController::class, 'updatePassword'])->name('admin.password.update')->middleware('throttle:20,1');
+    });
+});
