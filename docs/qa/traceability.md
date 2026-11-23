@@ -64,6 +64,31 @@
 | C §۱۰.۰ (C-T32) | خانه: کارت‌ها فقط با مجوز نقش (HTTP)؛ داده از AdminQuery ماژول‌ها با کش ۶۰ ثانیه؛ بنر سلامت + هشدار امنیتی ۲۴ساعته؛ منوی اسکلت gated | C-T32 | ✅ | `tests/Feature/Admin/AdminHomeCardsTest.php` |
 | C §۵/§۷ (C-T11) | ماتریس مجوزها با HTTP برای صفحات جدید این اسلایس (users.view/view_phone/view_timeline، notes.write، audit.view، settings.view/edit، admins.manage، users.suspend/ban/change_type) — مثبت و منفی | C-T11 | ✅ | `AdminUsersTest`, `AdminAuditTest`, `AdminSettingsTest`, `AdminManagementTest`, `AdminUserStatusTest` |
 
+## اسلایس S4 (ماژول آگهی — ثبت تا فعال‌شدن)
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| E §۵.۱ (E-T01) | جدول انتقال‌های T1..T14 با ماشین حالت؛ هر انتقال خارج جدول `IllegalTransition` | E-T01 | ✅ | `tests/Feature/Ads/AdStateMachineTest.php` |
+| E §۵.۱ (E-T02) | هر انتقال: یک ردیف تاریخچه + لاگ A؛ شکست لاگ بحرانی → rollback کامل | E-T02 | ✅ | `AdStateMachineTest` |
+| E §۵.۱ (E-T03) | ارسال تکراری همان آگهی → پیام «قبلاً ارسال شده»، وضعیت و تاریخچه تغییر نمی‌کند | E-T03 | ✅ | `tests/Feature/Ads/AdCreateValidateTest.php` |
+| E §۵.۱ (E-T04/E-T63) | هیچ نوشتن مستقیم `->status` خارج از `AdStateMachine` (تست معماری)؛ جدول انتقال بدون draft/rejected→active جز T14 ادمین | E-T04/E-T63 | ✅ | `AdStateMachineTest` |
+| E §۶.۱ (E-T05) | کاربر suspended پیش‌نویس نمی‌سازد؛ سقف ۱۰ پیش‌نویس باز [فرض]؛ snapshot شماره تماس | E-T05 | ✅ | `tests/Feature/Ads/AdCreateValidateTest.php` |
+| E §۶.۳/§۷ (E-T06) | ذخیره پیش‌نویس ناقص (اعتبارسنجی نرم) موفق؛ submit ناقص → خطای فیلدی | E-T06 | ✅ | `AdCreateValidateTest` |
+| E §۷ (E-T07..E-T11) | ناسازگاری مدل/برند؛ بازه سال ۱۳۴۰..جاری+۱ (شمسی) و ۱۹۶۰..جاری+۱ (میلادی)؛ zero→mileage=0 و بدون وضعیت بدنه؛ قواعد قیمت (call/fixed/بازه)؛ قواعد اقساط (پیش‌پرداخت الزامی/کمتر از قیمت؛ نقد بدون پیش‌پرداخت) | E-T07..E-T11 | ✅ | `AdCreateValidateTest` |
+| E §۷ (E-T12) | نرمال‌سازی توضیحات: ارقام فارسی، حذف HTML و نویسه کنترلی/ایموجی، فشرده‌سازی فاصله | E-T12 | ✅ | `AdCreateValidateTest` |
+| E §۷.۲ (E-T13) | تخلف‌های محتوا (FakeGate) → خطای فیلد description و آگهی draft می‌ماند | E-T13 | ✅ | `AdCreateValidateTest` |
+| E §۶.۲ گام ۵ (E-T14) | تصاویر کمتر از `ads.min_images` → submit رد (جدول ad_images آماده؛ خط لوله آپلود در S5) | E-T14 | ✅ | `AdCreateValidateTest` |
+| E §۶.۲/§۶.۴ (E-T15/E-T19/E-T20) | submit موفق → `pending_review` (هرگز active) با review_mode طبق `ads.moderation_mode`؛ عنوان/slug یک‌بار ساخته و قفل می‌شوند؛ ارسال مجدد rejected → revision(kind=resubmit) | E-T15/E-T19/E-T20 | ✅ | `AdCreateValidateTest` |
+| E §۶.۲ گام ۷ (E-T18) | `checkLimits` exceeded → آگهی draft می‌ماند + پیام شامل دلیل و زمان تلاش مجدد | E-T18 | ✅ | `AdCreateValidateTest` |
+| E §۶.۲.۱ (E-T16) | Job ممیزی: approve → active با first_published/last_activated/expires=now+active_days و رویداد `AdVisibilityChanged(true)` | E-T16 | ✅ | `tests/Feature/Ads/AdModerationJobTest.php` |
+| E §۶.۲.۱ (E-T17) | review → صف دستی (review_mode=manual)؛ reject → reasons + rejected_by=system + anchor | E-T17 | ✅ | `AdModerationJobTest` |
+| E §۶.۲.۱ (E-T55/E-T56/E-T57/E-T58/E-T62) | کرش ارزیابی → آگهی pending می‌ماند و بسته ادامه می‌یابد؛ SLA `ads.auto_review_max_minutes` → manual؛ `manual_only` هرگز خودکار فعال نمی‌کند؛ دو اجرا هر آگهی یک‌بار؛ تصمیم زودتر ادمین رعایت می‌شود | E-T55..E-T62 | ✅ | `AdModerationJobTest` |
+| E §۱۳.۳ (E-T48) | scope عمومی فقط `active` را می‌دهد | E-T48 | ✅ | `AdModerationJobTest` |
+| E §۳ (E-T50) | `ModerationGate` در production بدون ماژول F بوت نمی‌شود؛ NullModerationGate فقط local/testing | E-T50 | ✅ | `AdModerationJobTest` |
+| E §۱۳.۱ | مسیرهای پنل مالک (create/edit/update/submit/preview) با مالکیت‌محور binding؛ آگهی دیگران ۴۰۴ نه ۴۰۳ | — | ✅ | `AdCreateValidateTest` |
+| خط لوله آپلود تصویر، ویرایش/نسخه‌ها، انقضا/تمدید/نردبان، حذف/فروخته، Purger | ⬜ اسلایس‌های S5/S6/S7/S9 طبق جدول اسلایس‌ها | — | ⬜ | — |
+| Contract های خواندنی برای J/G (`AdHistoryQuery`, `AdPublicResource`) | ⬜ با اسلایس‌های G/J | — | ⬜ | — |
+
 ## وضعیت اسلایس S3b
 
 | مورد | وضعیت |
