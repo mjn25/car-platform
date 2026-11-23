@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Admin\Http\Controllers\AdminAccountController;
+use App\Modules\Admin\Http\Controllers\AdminAuditController;
 use App\Modules\Admin\Http\Controllers\AdminAuthController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
 use App\Modules\Admin\Http\Controllers\AdminManagementController;
@@ -46,5 +47,8 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
             Route::post('/admins/{admin}/2fa-reset', [AdminManagementController::class, 'resetTwoFactor'])->name('admin.admins.2fa-reset');
             Route::post('/admins/{admin}/logout-sessions', [AdminManagementController::class, 'logoutSessions'])->name('admin.admins.logout-sessions');
         });
+
+        // C §10.14 (C11): audit log viewer — owner only (audit.view); read-only
+        Route::get('/audit', [AdminAuditController::class, 'index'])->name('admin.audit')->middleware('admin.permission:audit.view');
     });
 });

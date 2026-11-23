@@ -3,6 +3,7 @@
 namespace App\Modules\Core\Console;
 
 use App\Modules\Core\Support\Audit\AuditLogger;
+use App\Modules\Core\Support\Audit\ChainStatus;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -41,6 +42,7 @@ final class VerifyAuditChainCommand extends Command
             if ($row->prev_hash !== $expectedPrev) {
                 $this->error("Audit chain broken: row [{$row->id}] prev_hash does not match previous row_hash/checkpoint.");
                 $this->error('First mismatching row id: '.$row->id);
+                ChainStatus::store('broken', now('UTC'), (int) $row->id);
 
                 return self::FAILURE;
             }
@@ -63,6 +65,7 @@ final class VerifyAuditChainCommand extends Command
             if (! hash_equals($recomputed, $row->row_hash)) {
                 $this->error("Audit chain broken: row [{$row->id}] row_hash mismatch (data was tampered with).");
                 $this->error('First mismatching row id: '.$row->id);
+                ChainStatus::store('broken', now('UTC'), (int) $row->id);
 
                 return self::FAILURE;
             }
@@ -71,6 +74,7 @@ final class VerifyAuditChainCommand extends Command
         }
 
         $this->info("Audit chain OK — {$rows->count()} rows verified since checkpoint {$checkpointLabel}.");
+        ChainStatus::store('ok', now('UTC'), null);
 
         return self::SUCCESS;
     }
