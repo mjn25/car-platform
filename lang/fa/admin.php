@@ -59,4 +59,27 @@ return [
         'created' => 'مالک ساخته شد: :email',
         'enrollment_note' => 'در اولین ورود، ثبت احراز دومرحله‌ای (2FA) اجباری است.',
     ],
+
+    'logged_out_button' => 'خروج',
+
+    // C §10.16 (C15): my account
+    'account' => [
+        'title' => 'حساب من',
+        'sessions_title' => 'نشست‌های فعال',
+        'session_column_id' => 'شناسه نشست',
+        'session_column_ip' => 'IP',
+        'session_column_created' => 'زمان ایجاد',
+        'session_column_activity' => 'آخرین فعالیت',
+        'current_session' => 'نشست فعلی',
+        'no_sessions' => 'نشست فعالی وجود ندارد.',
+        'others_logout_button' => 'خروج از سایر نشست‌ها',
+        'others_logged_out' => 'از همه نشست‌های دیگر خارج شدید.',
+        'recovery_title' => 'کدهای بازیابی',
+        'recovery_intro' => 'با تأیید مجدد (رمز فعلی)، ۸ کد بازیابی جدید ساخته می‌شود و کدهای قبلی بی‌اعتبار خواهند شد.',
+        'reauth_label' => 'رمز فعلی (تأیید مجدد)',
+        'reauth_required' => 'برای این عملیات، تأیید مجدد تازه لازم است؛ رمز فعلی را وارد کنید.',
+        'recovery_regenerate_button' => 'تولید مجدد کدهای بازیابی',
+        'history_title' => 'تاریخچه ورود من',
+        'no_history' => 'ورودی ثبت‌شده‌ای نیست.',
+    ],
 ];

@@ -119,6 +119,15 @@ final class AdminAuth
         DB::table('admin_sessions')->where('admin_id', $adminId)->delete();
     }
 
+    /** C §10.16: log out every OTHER session, keeping the current one. */
+    public static function destroyOthers(int $adminId, string $keepSid): void
+    {
+        DB::table('admin_sessions')
+            ->where('admin_id', $adminId)
+            ->where('id', '!=', $keepSid)
+            ->delete();
+    }
+
     private static function cookieLifetimeMinutes(): int
     {
         return (int) Settings::get('admin.session_max_hours') * 60;

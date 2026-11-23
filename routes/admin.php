@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\Admin\Http\Controllers\AdminAccountController;
 use App\Modules\Admin\Http\Controllers\AdminAuthController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
 use Illuminate\Support\Facades\Route;
@@ -21,11 +22,16 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout');
 
     // full panel access: separate admin session + confirmed 2FA
-    Route::middleware(['admin.auth', 'admin.enrolled'])->group(function (): void {
+    Route::middleware(['admin.auth', 'admin.enrolled', 'admin.must_change'])->group(function (): void {
         Route::get('/', [AdminHomeController::class, 'index'])->name('admin.home');
 
         // C §6.2.6/§10.16 (C-T07): forced password change before anything else
         Route::get('/account/password', [AdminAuthController::class, 'showPasswordChange'])->name('admin.password.form');
         Route::post('/account/password', [AdminAuthController::class, 'updatePassword'])->name('admin.password.update')->middleware('throttle:20,1');
+
+        // C §10.16 (C15): my account — own-account routes carry no admin.permission
+        Route::get('/account', [AdminAccountController::class, 'index'])->name('admin.account');
+        Route::post('/account/recovery-codes', [AdminAccountController::class, 'regenerateRecoveryCodes'])->name('admin.account.recovery-codes')->middleware('throttle:20,1');
+        Route::post('/account/sessions/logout-others', [AdminAccountController::class, 'logoutOthers'])->name('admin.account.logout-others');
     });
 });

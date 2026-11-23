@@ -84,7 +84,10 @@ final class AdminRolesTest extends TestCase
         // ONLY permitted exceptions; every content route must carry
         // admin.permission (C §5, C-T31)
         $preAuth = ['admin/login', 'admin/two-factor/setup', 'admin/two-factor/challenge', 'admin/logout'];
-        $ownAccount = ['admin', 'admin/account/password'];
+        $ownAccount = [
+            'admin', 'admin/account/password', 'admin/account',
+            'admin/account/recovery-codes', 'admin/account/sessions/logout-others',
+        ];
 
         $adminRoutes = [];
         foreach (Route::getRoutes() as $route) {
@@ -94,7 +97,11 @@ final class AdminRolesTest extends TestCase
             }
         }
 
-        $expected = ['admin', 'admin/login', 'admin/two-factor/setup', 'admin/two-factor/challenge', 'admin/logout', 'admin/account/password'];
+        $expected = [
+            'admin', 'admin/login', 'admin/two-factor/setup', 'admin/two-factor/challenge',
+            'admin/logout', 'admin/account/password', 'admin/account',
+            'admin/account/recovery-codes', 'admin/account/sessions/logout-others',
+        ];
         $this->assertSame([], array_values(array_diff(array_keys($adminRoutes), $expected)),
             'a new admin route was added without updating the C-T31 gate scan');
 
