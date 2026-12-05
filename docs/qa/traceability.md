@@ -86,8 +86,32 @@
 | E §۱۳.۳ (E-T48) | scope عمومی فقط `active` را می‌دهد | E-T48 | ✅ | `AdModerationJobTest` |
 | E §۳ (E-T50) | `ModerationGate` در production بدون ماژول F بوت نمی‌شود؛ NullModerationGate فقط local/testing | E-T50 | ✅ | `AdModerationJobTest` |
 | E §۱۳.۱ | مسیرهای پنل مالک (create/edit/update/submit/preview) با مالکیت‌محور binding؛ آگهی دیگران ۴۰۴ نه ۴۰۳ | — | ✅ | `AdCreateValidateTest` |
-| خط لوله آپلود تصویر، ویرایش/نسخه‌ها، انقضا/تمدید/نردبان، حذف/فروخته، Purger | ⬜ اسلایس‌های S5/S6/S7/S9 طبق جدول اسلایس‌ها | — | ⬜ | — |
+| باقی‌مانده‌های ماژول E | ⬜ ویرایش فیلدها/نسخه‌ها (S6)، انقضا/تمدید/نردبان (S7)، حذف/فروخته (S7)، Purger (S9) — خط لوله تصویر در S5 انجام شد | — | ⬜ | — |
 | Contract های خواندنی برای J/G (`AdHistoryQuery`, `AdPublicResource`) | ⬜ با اسلایس‌های G/J | — | ⬜ | — |
+
+## اسلایس S5 (ماژول آگهی — تصاویر: US-E-03/E-04/E-24)
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| E §۹.۱ گام ۳ (E-T27/SEC-T41) | نوع واقعی با finfo؛ فقط jpg/png/webp؛ shell-as-jpg و svg/html/phtml رد؛ WebP بدون decode سرور رد و JPEG کار می‌کند | E-T27/SEC-T41 | ✅ | `tests/Feature/Ads/AdImageUploadTest.php` |
+| E §۹.۱ گام ۵ (E-T28/SEC-T44) | decode و re-encode کامل؛ چرخش EXIF قبل از حذف فراداده؛ خروجی بدون EXIF/GPS/XMP؛ بدون encode وبی → JPEG (گام ۷)؛ چرخش معکوس ابعاد | E-T28/SEC-T44 | ✅ | `AdImageUploadTest` + آزمایش هر ۸ جهت‌گیری (اسکریپت خارج از مخزن) |
+| E §۹.۱ گام ۴ (E-T29/SEC-T43) | سقف پیکسل قبل از decode؛ سرصفحه دروغین ۸۰۰۰×۸۰۰۰ و بمب پیکسل بدون جهش حافظه رد؛ دقیقاً ۱۶MP پذیرفته و به ۱۶۰۰ کوچک می‌شود | E-T29/SEC-T43 | ✅ | `AdImageUploadTest` |
+| E §۹.۱ گام ۴ (E-T30) | حداقل ابعاد ۶40×480 طبق تنظیمات؛ PNG واقعی → WebP ذخیره می‌شود | E-T30 | ✅ | `AdImageUploadTest` |
+| E §۹.۱ گام‌های ۸..۱۱ (E-T31) | نام تصادفی `ads/{yy}/{mm}/{40hex}.webp` + `_m`(800)/`_t`(400)؛ هرگز upscale؛ sha256/size/position=max+1؛ یک لاگ `ad.image_added` به‌ازای هر تصویر فقط با image_id | E-T31 | ✅ | `AdImageUploadTest` |
+| E §۹.۱ گام ۱ (SEC-T42) | هر `UPLOAD_ERR_*` → پیام مستند اندازه؛ سقف max_mb شامل خود حد؛ نام کلاینت فقط برای نمایش، هرگز مسیر ذخیره (نام میزبان/فارسی/NUL/double-ext) | SEC-T42 | ✅ | `AdImageUploadTest` |
+| SEC-T39/SEC-T40 | polyglot با payload PHP → ذخیره به‌صورت fresh WebP بدون payload؛ برآورد حافظه ۸B/px + فایل + ۳۲MiB؛ raise موقت با سقف ۵۱۲MiB [فرض] و بازگردانی حد | SEC-T39/SEC-T40 | ✅ | `AdImageUploadTest`، `tests/Unit/Ads/ImageMemoryTest.php` |
+| E §۹.۲/§۱۳.۱ (E-T24/E-T51) | تصاویر فقط در draft/rejected/active تغییر می‌کنند؛ pending_review و چهار وضعیت فهرستی 403؛ آگهی حذف‌شده مالک 403 (با withTrashed)؛ آگهی دیگران 404 | E-T24/E-T51 | ✅ | `tests/Feature/Ads/AdImagePolicyTest.php` |
+| E §۹.۱ گام ۱۰ (E-T32 ترتیبی) | سقف `ads.max_images` و تخصیص position داخل تراکنش با قفل ردیف آگهی؛ فایل‌های مازاد یکی‌یکی رد؛ فایل بدون ردیف ذخیره نمی‌ماند | E-T32 | ✅ | `AdImagePolicyTest` |
+| E §۹.۲ (E-T33) | کف `ads.min_images` فقط آگهی active را می‌بندد؛ رد = هیچ تغییر (ردیف/تاریخچه/نسخه/row_version)؛ draft زیر کف آزاد است (submit می‌بندد) | E-T33 | ✅ | `AdImagePolicyTest` |
+| E §۹.۲ | حذف: soft delete + بازشماری ۱..n + فایل تا purge می‌ماند؛ حذف دوباره/شناسه بیگانه 404؛ ترتیب: دقیقاً همان مجموعه تصاویر زنده؛ ترتیب بدون تغییر → «تغییری وجود ندارد» (§۸.۱ گام ۳) | — | ✅ | `AdImagePolicyTest` |
+| E §۱۳.۱ (SEC-T45) | `throttle:ads-upload` سه‌۰/ساعت per owner؛ مهمان قبل از رسیدن به مسیرها به login می‌رود | SEC-T45 | ✅ | `AdImagePolicyTest` |
+| E §۸.۱ (E-T23 تصاویر) | ویرایش تصاویر آگهی منتشرشده = یک نشست ویرایش: revision(قبل از تغییر + image_ids) → T12 با rule `EDIT` → لاگ `ad.edited` (نام فیلدها) → رویدادها پس از commit؛ expires_at و first/last_* دست‌نخورده؛ تغییر بدون اثر → بدون بازبینی؛ rejected بدون revision و بازبینی | E-T23 | ✅ | `tests/Feature/Ads/AdImageEditReviewTest.php` |
+| E §۹.۱ (rollback) | خطای پایگاه‌داده داخل تراکنش → QueryException بدون بلعیدن؛ فایل‌های همین تلاش حذف؛ T12 هم rollback | — | ✅ | `AdImageUploadTest` |
+| E §۹.۱ گام ۱۰ (E-T32/E-T33 هم‌زمانی) | نیمه قفل‌گذاری روی MySQL واقعی: ۸ آپلود موازی برای ۵ جای خالی → دقیقاً ۵ ردیف positionهای ۱..۵ و ۵ لاگ؛ آخرین جای خالی فقط به یکی؛ حذف موازی با کف → دقیقاً یک حذف و یک T12؛ آپلود+ترتیب موازی → positionهای یکتا. **فقط روی MySQL** با `scripts/run-mysql-tests.sh` (sqlite قفل ردیف ندارد؛ skip ممنوع؛ migrate:fresh فقط روی `car_platform_test`) | E-T32/E-T33 | ✅ | `tests/Concurrency/Ads/AdImageConcurrencyTest.php` |
+| E §۹.۳ (E-T34/SEC-T41) | `ads:check-env`: ۱۱ بررسی (GD/WebP encode/decode/EXIF/memory_limit در برابر سقف پیکسل/upload_max_filesize/post_max_size/max_file_uploads/دیسک media/.htaccess بایت‌به‌بایت/پروب اجرای PHP)؛ هر FAIL → exit 1؛ WARN نمی‌بندد؛ فایل پروب در هر حال حذف می‌شود | E-T34/SEC-T41 | ✅ | `tests/Feature/Ads/AdImageCheckEnvTest.php` |
+| رابط کاربری §۹ | صفحات edit/preview بخش تصاویر دارند (آپلود چندفایلی، حذف، جابه‌جایی بالا/پایین با PATCH ids[])؛ فرم‌ها فقط وقتی سرویس وضعیت را قابل ویرایش می‌داند؛ خروجی Blade فقط escaped و بدون متن فارسی | — | ✅ | `resources/views/panel/ads/_images.blade.php` |
+
+**یادداشت اجرا (S5):** سوئیت تصاویر و سوئیت کامل (۳۲۸ تست) روی sqlite سبز؛ چهار تست هم‌زمانی روی MariaDB محلی با دیتابیس دورریز `car_platform_test` اجرا شد (۴/۴ سبز؛ `migrate:fresh` فقط روی همین دیتابیس آزمایشی). پنج بررسی جهش: حذف gate finfo، حذف سقف پیکسل، شکستن مالکیت (هر دو لایه کنترلر+سرویس)، حذف کف min_images و حذف قفل ردیف — هر پنج مورد تست مرتبط را قرمز کرد و بازگردانی شد. آزمایش چرخش EXIF برای هر ۸ جهت (۱..۸) با فیکسچر مصنوعی چهارگوشه‌رنگ، نگاشت گوشه‌ها را تأیید کرد (E-T28 فقط جهت ۶ را پوشش می‌دهد).
 
 ## وضعیت اسلایس S3b
 
