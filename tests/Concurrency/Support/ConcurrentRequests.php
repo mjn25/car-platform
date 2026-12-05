@@ -10,7 +10,7 @@ final class ConcurrentRequests
 {
     /**
      * @param  list<array{method: string, uri: string, fields: array<string, mixed>}>  $requests
-     * @return list<array{status: int, location: string}> one answer per request, in the same order
+     * @return list<array{status: int, location: string, body: string}> one answer per request, in the same order
      */
     public static function send(string $baseUrl, array $requests, string $cookie, string $csrfToken): array
     {
@@ -52,6 +52,7 @@ final class ConcurrentRequests
             $answers[$index] = [
                 'status' => (int) curl_getinfo($handle, CURLINFO_RESPONSE_CODE),
                 'location' => (string) parse_url((string) curl_getinfo($handle, CURLINFO_REDIRECT_URL), PHP_URL_PATH),
+                'body' => (string) curl_multi_getcontent($handle),
             ];
             curl_multi_remove_handle($multi, $handle);
             curl_close($handle);

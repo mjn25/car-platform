@@ -4,13 +4,13 @@ namespace Tests\Concurrency\Ads;
 
 use App\Modules\Ads\Models\Ad;
 use App\Modules\Identity\Models\User;
+use CURLFile;
 use finfo;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Concurrency\Support\BuiltInServer;
@@ -140,12 +140,21 @@ final class AdImageConcurrencyTest extends AdImageTestCase
         $ad = $this->activeAd(3, $owner);
         [$cookie, $token] = $this->browser($owner);
 
-        // three pictures, a floor of two: whatever the order, exactly one delete may succeed
+        // three pictures, a floor of two: whatever the order, exactly one delete may succeed.
         $requests = array_map(
             static fn (int $imageId): array => ['method' => 'DELETE', 'uri' => self::imagesUri($ad)."/{$imageId}", 'fields' => []],
             $this->liveIds($ad),
         );
-        $this->assertEveryRequestReachedThePanel(ConcurrentRequests::send($this->server->url(''), $requests, $cookie, $token));
+        // The losers answer 403 (the ad went to pending_review while they raced, E-T24);
+        // 404/419/500 would mean the request never really reached the panel.
+        $answers = ConcurrentRequests::send($this->server->url(''), $requests, $cookie, $token);
+        $this->assertNotEmpty($answers);
+        foreach ($answers as $index => $answer) {
+            $this->assertContains($answer['status'], [302, 403], $this->answerReport($index, $answer));
+            if ($answer['status'] === 302) {
+                $this->assertStringStartsWith('/panel/ads/', $answer['location'], $this->answerReport($index, $answer));
+            }
+        }
 
         $this->assertSame([1, 2], $this->positions($ad));
         $this->assertSame(Ad::STATUS_PENDING_REVIEW, $ad->fresh()->status); // ONE edit → T12, once
@@ -190,33 +199,69 @@ final class AdImageConcurrencyTest extends AdImageTestCase
     {
         $this->assertNotEmpty($answers);
         foreach ($answers as $index => $answer) {
-            $this->assertSame(302, $answer['status'], "request #{$index}: HTTP {$answer['status']}");
-            $this->assertStringStartsWith('/panel/ads/', $answer['location'], "request #{$index}: redirected to {$answer['location']}");
+            $this->assertSame(302, $answer['status'], $this->answerReport($index, $answer));
+            $this->assertStringStartsWith('/panel/ads/', $answer['location'], $this->answerReport($index, $answer));
         }
     }
 
-    /** @return array{0: string, 1: string} the cookie header and the CSRF token of a browser logged in as the user */
+    /**
+     * The failure message shows the page the server really answered and the
+     * session rows as they stand, so a middleware that intercepts a request
+     * names itself.
+     *
+     * @param  array{status: int, location: string, body: string}  $answer
+     */
+    private function answerReport(int $index, array $answer): string
+    {
+        $sessions = DB::table('sessions')->orderBy('id')->get()
+            ->map(static fn (object $row): string => '  id='.substr((string) $row->id, 0, 8).' keys='
+                .implode(',', array_keys(unserialize((string) base64_decode((string) $row->payload, true)))))
+            ->implode("\n");
+
+        $log = (string) @file_get_contents((string) $this->server?->logPath());
+
+        return sprintf("request #%d: HTTP %d\n%s\nsessions:\n%s\nserver log tail:\n%s",
+            $index,
+            $answer['status'],
+            substr(strip_tags((string) $answer['body']), 0, 400),
+            $sessions,
+            implode('', array_slice((array) preg_split('/\n/', $log), -8)),
+        );
+    }
+
+    /**
+     * @return array{0: string, 1: string} the cookie header and the CSRF token of a browser logged in as the user
+     */
     private function browser(User $user): array
     {
-        $token = Str::random(40);
-        $sessionId = Str::random(40);
+        // A session the SERVER WORKERS can really see. StartSession runs
+        // here against the database driver — the driver they run with — so
+        // the row and the issued cookie are the framework's own work; the
+        // login key of the guard is added to the same session afterwards.
+        config()->set('session.driver', 'database');
+        // The manager caches ONE store per driver: a second browser() in the
+        // same test process would inherit the previous round's session id,
+        // token and handler state (save() would then update a row that was
+        // never written). This round starts from a fresh store.
+        $this->app->make('session')->forgetDrivers();
+        $response = $this->get('/login');
 
-        DB::table('sessions')->insert([
-            'id' => $sessionId,
-            'user_id' => $user->id,
-            'ip_address' => '127.0.0.1',
-            'user_agent' => 'car-platform-concurrency-test',
-            'payload' => base64_encode(serialize([
-                '_token' => $token,
-                Auth::guard('web')->getName() => $user->id,
-            ])),
-            'last_activity' => time(),
-        ]);
+        $session = $this->app->make('session')->driver('database');
+        $session->put(Auth::guard('web')->getName(), $user->id);
+        $session->save();
 
-        return [
-            config('session.cookie').'='.app('encrypter')->encrypt($sessionId, false),
-            $token,
-        ];
+        // Symfony's Cookie has no public "name" property: compare with getName()
+        $cookie = collect($response->headers->getCookies())
+            ->first(fn ($cookie): bool => $cookie->getName() === config('session.cookie'));
+        if ($cookie === null) {
+            throw new RuntimeException(sprintf(
+                'the session cookie was not issued (GET /login answered %d; cookies: %s)',
+                $response->getStatusCode(),
+                implode(', ', array_map(static fn ($c): string => $c->getName(), $response->headers->getCookies())),
+            ));
+        }
+
+        return [$cookie->getName().'='.$cookie->getValue(), (string) $session->token()];
     }
 
     private static function imagesUri(Ad $ad): string
