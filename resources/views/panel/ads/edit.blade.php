@@ -119,6 +119,9 @@
             <button type="submit">{{ __('ads.panel.save_draft') }}</button>
         </form>
 
+        {{-- E §9 (S5): the pictures of the draft — upload before submitting --}}
+        @include('panel.ads._images')
+
         {{-- E §۶.۲: submit runs the FULL pipeline; the ad then waits for review --}}
         <form method="POST" action="{{ route('panel.ads.submit', $ad->id) }}">
             @csrf

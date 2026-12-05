@@ -74,5 +74,13 @@ Route::middleware(['auth', 'terms.accepted', 'user.active'])->prefix('panel')->n
     Route::get('/ads/{ad}/edit', [PanelAdController::class, 'edit'])->name('ads.edit');
     Route::put('/ads/{ad}', [PanelAdController::class, 'update'])->name('ads.update');
     Route::get('/ads/{ad}', [PanelAdController::class, 'preview'])->name('ads.preview');
+
+    // E §9/§13.1 (slice S5): the pictures of the ad. The upload is throttled
+    // per owner (30 an hour, SEC-T45); the other two change what is there.
+    Route::post('/ads/{ad}/images', [PanelAdController::class, 'uploadImages'])
+        ->name('ads.images.store')->middleware('throttle:ads-upload');
+    Route::delete('/ads/{ad}/images/{image}', [PanelAdController::class, 'destroyImage'])->name('ads.images.destroy');
+    Route::patch('/ads/{ad}/images/order', [PanelAdController::class, 'reorderImages'])->name('ads.images.order');
+
     Route::post('/ads/{ad}/submit', [PanelAdController::class, 'submit'])->name('ads.submit')->middleware('throttle:10,1');
 });

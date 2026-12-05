@@ -8,7 +8,7 @@
 <body>
     <main>
         <h1>{{ __('ads.panel.preview_title') }}</h1>
-        {{-- E §۱۱.۴: pending_review is READ-ONLY — no form, no editing --}}
+        {{-- E §۱۱.۴: pending_review is READ-ONLY — the notice belongs to that status alone --}}
         @if (session('status'))
             <p role="status">{{ session('status') }}</p>
         @endif
@@ -16,7 +16,9 @@
             <p role="alert">{{ session('error') }}</p>
         @endif
 
-        <p role="status">{{ __('ads.panel.pending_notice') }}</p>
+        @if ($ad->status === \App\Modules\Ads\Models\Ad::STATUS_PENDING_REVIEW)
+            <p role="status">{{ __('ads.panel.pending_notice') }}</p>
+        @endif
 
         <table border="1">
             <tbody>
@@ -36,6 +38,9 @@
         </table>
 
         <p><small>{{ __('ads.panel.review_mode') }}: {{ $ad->review_mode === 'manual' ? __('ads.enum.manual') : __('ads.enum.auto') }}</small></p>
+
+        {{-- E §9 (S5): the pictures — manageable only while the ad is draft/rejected/active --}}
+        @include('panel.ads._images')
     </main>
 </body>
 </html>

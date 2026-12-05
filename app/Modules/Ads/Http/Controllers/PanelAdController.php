@@ -3,21 +3,30 @@
 namespace App\Modules\Ads\Http\Controllers;
 
 use App\Modules\Ads\Models\Ad;
+use App\Modules\Ads\Models\AdImage;
+use App\Modules\Ads\Support\AdImageException;
+use App\Modules\Ads\Support\AdImageService;
 use App\Modules\Ads\Support\AdService;
 use App\Modules\Ads\Support\AdSubmitException;
 use App\Modules\Ads\Support\AdValidationException;
 use App\Modules\Ads\Support\AdValidator;
+use App\Modules\Ads\Support\ImageLimits;
+use App\Modules\Ads\Support\ImageStorage;
+use App\Modules\Core\Support\Settings\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Controller;
 use Illuminate\View\View;
 use RuntimeException;
 
 /**
- * E §13.1/§13.2: the owner panel flows of slice S4 — create draft, edit
- * draft (soft save), submit (full pipeline). {ad} resolves ONLY through the
- * signed-in user's rows: a foreign ad answers 404, never 403 (existence is
- * not disclosed). Middleware: auth + terms.accepted + user.active.
+ * E §13.1/§13.2: the owner panel flows — create draft, edit draft (soft
+ * save), submit (full pipeline) [S4]; upload, delete and reorder the
+ * pictures [S5, E §9]. {ad} resolves ONLY through the signed-in user's rows:
+ * a foreign ad answers 404, never 403 (existence is not disclosed).
+ * Middleware: auth + terms.accepted + user.active (+ throttle:ads-upload on
+ * the upload route).
  */
 final class PanelAdController extends Controller
 {
@@ -36,12 +45,13 @@ final class PanelAdController extends Controller
     {
         $model = $this->resolveAd($request, (int) $ad);
         if ($model->status !== Ad::STATUS_DRAFT) {
-            // only the draft edit page exists in S4 (rejected edit = S6,
-            // pending preview has its own read-only page)
+            // only the draft edit page exists (rejected edit = S6); every
+            // other status has the read-only preview, which carries the
+            // pictures too
             return redirect()->route('panel.ads.preview', $model->id);
         }
 
-        return view('panel.ads.edit', ['ad' => $model]);
+        return view('panel.ads.edit', $this->pageData($model));
     }
 
     public function update(Request $request, string $ad): RedirectResponse
@@ -85,7 +95,87 @@ final class PanelAdController extends Controller
             return redirect()->route('panel.ads.edit', $model->id);
         }
 
-        return view('panel.ads.preview', ['ad' => $model]);
+        return view('panel.ads.preview', $this->pageData($model));
+    }
+
+    /**
+     * E §9.1: upload — POST /panel/ads/{ad}/images. Every file is judged on
+     * its own: the good ones are stored, each bad one gets its message
+     * (session key image_errors), and the page says how many arrived.
+     */
+    public function uploadImages(Request $request, string $ad): RedirectResponse
+    {
+        $model = $this->resolveAdWithTrashed($request, (int) $ad);
+
+        try {
+            $result = app(AdImageService::class)->upload(
+                $model,
+                (int) $request->user()->id,
+                self::uploadedFiles($request)
+            );
+        } catch (AdImageException $e) {
+            return $this->imagesRedirect($model)->with('error', $e->getMessage());
+        }
+
+        $redirect = $this->imagesRedirect($model);
+
+        if ($result['stored'] > 0) {
+            // a published ad went back to review (T12); otherwise the pictures simply arrived
+            $redirect->with('status', $result['reviewed']
+                ? __('ads.panel.edited_review')
+                : __('ads.images.added', ['n' => $result['stored']]));
+        }
+        if ($result['errors'] !== []) {
+            $redirect->with('image_errors', $result['errors']);
+        }
+
+        return $redirect;
+    }
+
+    /** E §9.2: delete — DELETE /panel/ads/{ad}/images/{image} (soft: the files stay for the purge). */
+    public function destroyImage(Request $request, string $ad, string $image): RedirectResponse
+    {
+        $model = $this->resolveAdWithTrashed($request, (int) $ad);
+
+        try {
+            $reviewed = app(AdImageService::class)->remove($model, (int) $request->user()->id, (int) $image);
+        } catch (AdImageException $e) {
+            return $this->imagesRedirect($model)->with('error', $e->getMessage());
+        }
+
+        return $this->imagesRedirect($model)->with(
+            'status',
+            $reviewed ? __('ads.panel.edited_review') : __('ads.images.removed')
+        );
+    }
+
+    /**
+     * E §9.2: order — PATCH /panel/ads/{ad}/images/order with ids[] = every
+     * live picture of the ad, in the wanted order (1 = the main picture).
+     */
+    public function reorderImages(Request $request, string $ad): RedirectResponse
+    {
+        $model = $this->resolveAdWithTrashed($request, (int) $ad);
+        $ids = $request->input('ids', []);
+
+        try {
+            $result = app(AdImageService::class)->reorder(
+                $model,
+                (int) $request->user()->id,
+                array_values(is_array($ids) ? $ids : [$ids])
+            );
+        } catch (AdImageException $e) {
+            return $this->imagesRedirect($model)->with('error', $e->getMessage());
+        }
+
+        return $this->imagesRedirect($model)->with(
+            'status',
+            match (true) {
+                ! $result['changed'] => __('ads.panel.no_change'),    // §8.1 step 3: the order it already has
+                $result['reviewed'] => __('ads.panel.edited_review'), // a published ad went back to review
+                default => __('ads.images.reordered'),
+            }
+        );
     }
 
     /** §13.1: ownership-only binding — 404 for everyone else. */
@@ -97,5 +187,83 @@ final class PanelAdController extends Controller
         }
 
         return $ad;
+    }
+
+    /**
+     * The same, for the picture routes: a deleted ad of the owner is found
+     * on purpose (E-T51) so that the service answers 403 and not 404.
+     */
+    private function resolveAdWithTrashed(Request $request, int $id): Ad
+    {
+        $ad = Ad::withTrashed()->find($id);
+        if ($ad === null || (int) $ad->user_id !== (int) $request->user()->id) {
+            abort(404);
+        }
+
+        return $ad;
+    }
+
+    /**
+     * What the request carried under "images" — an empty field of the form
+     * (no file chosen) included; the service tells the owner about it. Each
+     * entry is re-checked inside the service, so nothing here trusts the
+     * shape of the request.
+     *
+     * @return list<UploadedFile>
+     */
+    private static function uploadedFiles(Request $request): array
+    {
+        $files = $request->file('images');
+        if (! is_array($files)) {
+            return [];
+        }
+
+        return array_values($files);
+    }
+
+    /**
+     * Back to where the owner came from: the edit page while the ad is a
+     * draft, the preview page for every other status (a published ad is in
+     * review after a real change, which is the preview page too).
+     */
+    private function imagesRedirect(Ad $ad): RedirectResponse
+    {
+        return redirect()->route(
+            $ad->status === Ad::STATUS_DRAFT ? 'panel.ads.edit' : 'panel.ads.preview',
+            $ad->id
+        );
+    }
+
+    /**
+     * What both panel pages need for the pictures (E §9): the live ones in
+     * display order, the limits for the hint, and whether anything may be
+     * changed here — the service decides that, the page only follows.
+     *
+     * @return array{ad: Ad, images: list<array{id: int, position: int, url: string, width: int, height: int}>, canManageImages: bool, imageLimits: ImageLimits, maxImages: int}
+     */
+    private function pageData(Ad $ad): array
+    {
+        $images = AdImage::query()
+            ->where('ad_id', $ad->id)
+            ->whereNull('deleted_at')
+            ->orderBy('position')
+            ->orderBy('id')
+            ->get()
+            ->map(static fn (AdImage $image): array => [
+                'id' => (int) $image->id,
+                'position' => (int) $image->position,
+                'url' => ImageStorage::url((string) $image->path_thumb),
+                'width' => (int) $image->width,
+                'height' => (int) $image->height,
+            ])
+            ->all();
+
+        return [
+            'ad' => $ad,
+            'images' => $images,
+            'canManageImages' => AdImageService::editable($ad),
+            'imageLimits' => ImageLimits::fromSettings(),
+            'maxImages' => (int) Settings::get('ads.max_images'),
+        ];
     }
 }
