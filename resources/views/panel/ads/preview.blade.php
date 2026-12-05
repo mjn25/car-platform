@@ -41,6 +41,34 @@
 
         {{-- E §9 (S5): the pictures — manageable only while the ad is draft/rejected/active --}}
         @include('panel.ads._images')
+
+        {{-- E §8.4 (S6): take the ad off the market — sold (T8: active/expired)
+             and the soft delete (T9: the five writable states; the confirm text
+             is the documented «حذف آگهی قابل بازگشت نیست»). sold/deleted/suspended
+             keep NO actions here. --}}
+        @php
+            $canMarkSold = in_array($ad->status, [\App\Modules\Ads\Models\Ad::STATUS_ACTIVE, \App\Modules\Ads\Models\Ad::STATUS_EXPIRED], true);
+            $canDelete = ! in_array($ad->status, [\App\Modules\Ads\Models\Ad::STATUS_SOLD, \App\Modules\Ads\Models\Ad::STATUS_DELETED, \App\Modules\Ads\Models\Ad::STATUS_SUSPENDED], true);
+        @endphp
+
+        @if ($canMarkSold || $canDelete)
+            <section>
+                @if ($canMarkSold)
+                    <form method="POST" action="{{ route('panel.ads.mark_sold', $ad->id) }}">
+                        @csrf
+                        <button type="submit">{{ __('ads.panel.mark_sold') }}</button>
+                    </form>
+                @endif
+                @if ($canDelete)
+                    <form method="POST" action="{{ route('panel.ads.destroy', $ad->id) }}">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" title="{{ __('ads.panel.delete_warning') }}">{{ __('ads.panel.delete_ad') }}</button>
+                        <small>{{ __('ads.panel.delete_warning') }}</small>
+                    </form>
+                @endif
+            </section>
+        @endif
     </main>
 </body>
 </html>

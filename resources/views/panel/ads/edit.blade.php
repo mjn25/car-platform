@@ -26,28 +26,33 @@
         <form method="POST" action="{{ route('panel.ads.update', $ad->id) }}">
             @csrf
             @method('PUT')
+            {{-- E §8.1 step 1: the form's row_version against the database --}}
+            <input type="hidden" name="row_version" value="{{ $ad->row_version }}">
+            @if ($ad->status === \App\Modules\Ads\Models\Ad::STATUS_ACTIVE)
+                <p role="status"><small>{{ __('ads.panel.edit_hint_active') }}</small></p>
+            @endif
 
             <label>{{ __('ads.field.brand') }}
-                <input name="brand_id" type="number" min="1" value="{{ $ad->brand_id }}">
+                <input name="brand_id" type="number" min="1" value="{{ $ad->brand_id }}" @disabled(in_array('brand_id', $lockedFields))>
             </label>
             <label>{{ __('ads.field.model') }}
-                <input name="model_id" type="number" min="1" value="{{ $ad->model_id }}">
+                <input name="model_id" type="number" min="1" value="{{ $ad->model_id }}" @disabled(in_array('model_id', $lockedFields))>
             </label>
             <label>{{ __('ads.field.trim') }}
-                <input name="trim_id" type="number" min="1" value="{{ $ad->trim_id }}">
+                <input name="trim_id" type="number" min="1" value="{{ $ad->trim_id }}" @disabled(in_array('trim_id', $lockedFields))>
             </label>
             <label>{{ __('ads.field.year_calendar') }}
-                <select name="year_calendar">
+                <select name="year_calendar" @disabled(in_array('year_calendar', $lockedFields))>
                     @foreach (\App\Modules\Ads\Models\Ad::CALENDARS as $calendar)
                         <option value="{{ $calendar }}" @if ((string) $ad->year_calendar === $calendar) selected @endif>{{ __('ads.enum.'.$calendar) }}</option>
                     @endforeach
                 </select>
             </label>
             <label>{{ __('ads.field.year') }}
-                <input name="year" type="number" min="1340" value="{{ $ad->year }}">
+                <input name="year" type="number" min="1340" value="{{ $ad->year }}" @disabled(in_array('year', $lockedFields))>
             </label>
             <label>{{ __('ads.field.condition') }}
-                <select name="condition">
+                <select name="condition" @disabled(in_array('condition', $lockedFields))>
                     @foreach (\App\Modules\Ads\Models\Ad::CONDITIONS as $condition)
                         <option value="{{ $condition }}" @if ((string) $ad->condition === $condition) selected @endif>{{ __('ads.enum.'.$condition) }}</option>
                     @endforeach
@@ -116,7 +121,11 @@
 
             <p><small>{{ __('ads.field.contact_snapshot') }}: {{ \App\Modules\Core\Support\Phone::mask($ad->contact_phone) }}</small></p>
 
-            <button type="submit">{{ __('ads.panel.save_draft') }}</button>
+            @if ($ad->status === \App\Modules\Ads\Models\Ad::STATUS_DRAFT)
+                <button type="submit">{{ __('ads.panel.save_draft') }}</button>
+            @else
+                <button type="submit">{{ __('ads.panel.save_changes') }}</button>
+            @endif
         </form>
 
         {{-- E §9 (S5): the pictures of the draft — upload before submitting --}}

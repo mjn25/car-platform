@@ -83,4 +83,9 @@ Route::middleware(['auth', 'terms.accepted', 'user.active'])->prefix('panel')->n
     Route::patch('/ads/{ad}/images/order', [PanelAdController::class, 'reorderImages'])->name('ads.images.order');
 
     Route::post('/ads/{ad}/submit', [PanelAdController::class, 'submit'])->name('ads.submit')->middleware('throttle:10,1');
+
+    // E §8.4 (slice S6): the owner takes the ad off the market — sold (T8)
+    // and the soft delete (T9); the purge stays with module L
+    Route::post('/ads/{ad}/mark-sold', [PanelAdController::class, 'markSold'])->name('ads.mark_sold');
+    Route::delete('/ads/{ad}', [PanelAdController::class, 'destroy'])->name('ads.destroy');
 });

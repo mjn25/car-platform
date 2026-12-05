@@ -12,6 +12,8 @@ return [
         'already_submitted' => 'این آگهی قبلاً ارسال شده است.',
         'not_editable' => 'این آگهی در وضعیت فعلی قابل ویرایش نیست.',
         'limit_reached' => 'سقف آگهی شما پر است: :reason',
+        // E §8.1 step 1 (S6) — the form's row_version against the database
+        'stale_form' => 'آگهی در بین زمان تغییر کرده، دوباره بارگذاری کنید.',
     ],
 
     'validation' => [
@@ -41,6 +43,8 @@ return [
         'enum_invalid' => 'مقدار انتخاب‌شده معتبر نیست.',
         'images_min' => 'حداقل :n تصویر لازم است.',
         'images_max' => 'حداکثر :n تصویر مجاز است.',
+        // E §8.1 (S6): the locked group after the first submit [neutral wording]
+        'locked_after_submit' => 'برند، مدل، تیپ، سال ساخت و وضعیت خودرو پس از اولین ارسال قابل تغییر نیستند.',
     ],
 
     'violation' => [
@@ -64,6 +68,15 @@ return [
         // E §8.1 steps 3 and 8 (S5: the image edits follow the same flow)
         'no_change' => 'تغییری وجود ندارد',
         'edited_review' => 'تغییرات ثبت شد. آگهی تا تأیید دوباره از نتایج برداشته شده است.',
+        // E §8.1/§8.4 (S6)
+        'saved_rejected' => 'تغییرات ذخیره شد. برای انتشار مجدد، آگهی را ارسال کنید.',
+        'marked_sold' => 'آگهی شما فروخته شد و از نتایج برداشته شده است.',
+        'deleted' => 'آگهی حذف شد.',
+        'mark_sold' => 'فروخته شد',
+        'delete_ad' => 'حذف آگهی',
+        'delete_warning' => 'حذف آگهی قابل بازگشت نیست.',
+        'save_changes' => 'ذخیره تغییرات',
+        'edit_hint_active' => 'با ذخیره، آگهی تا تأیید دوباره از نتایج برداشته می‌شود.',
     ],
 
     // E §9 (S5): the pictures. The doc fixes only §9.1 step 1, §9.2 floor and

@@ -4,6 +4,7 @@ namespace App\Modules\Ads\Http\Controllers;
 
 use App\Modules\Ads\Models\Ad;
 use App\Modules\Ads\Models\AdImage;
+use App\Modules\Ads\Support\AdFieldEditor;
 use App\Modules\Ads\Support\AdImageException;
 use App\Modules\Ads\Support\AdImageService;
 use App\Modules\Ads\Support\AdService;
@@ -44,10 +45,10 @@ final class PanelAdController extends Controller
     public function edit(Request $request, string $ad): View|RedirectResponse
     {
         $model = $this->resolveAd($request, (int) $ad);
-        if ($model->status !== Ad::STATUS_DRAFT) {
-            // only the draft edit page exists (rejected edit = S6); every
-            // other status has the read-only preview, which carries the
-            // pictures too
+        if (! in_array((string) $model->status, [Ad::STATUS_DRAFT, Ad::STATUS_REJECTED, Ad::STATUS_ACTIVE], true)) {
+            // §11.4: the four list-only statuses have no detail page — the
+            // list they belong to arrives with module J; until then the
+            // preview page keeps showing them
             return redirect()->route('panel.ads.preview', $model->id);
         }
 
@@ -58,15 +59,75 @@ final class PanelAdController extends Controller
     {
         $model = $this->resolveAd($request, (int) $ad);
 
-        try {
-            AdService::saveDraft($model, (int) $request->user()->id, $request->only(AdValidator::fields()));
-        } catch (AdValidationException $e) {
-            return back()->withErrors($e->errors)->withInput();
-        } catch (AdSubmitException|RuntimeException $e) {
-            return back()->with('error', $e->getMessage());
+        if ((string) $model->status === Ad::STATUS_DRAFT) {
+            // §6.3: the draft save is SOFT; the full checks run at submit
+            try {
+                AdService::saveDraft($model, (int) $request->user()->id, $request->only(AdValidator::fields()));
+            } catch (AdValidationException $e) {
+                return back()->withErrors($e->errors)->withInput();
+            } catch (AdSubmitException|RuntimeException $e) {
+                return back()->with('error', $e->getMessage());
+            }
+
+            return redirect()->route('panel.ads.edit', $model->id)->with('status', __('ads.panel.saved'));
         }
 
-        return redirect()->route('panel.ads.edit', $model->id)->with('status', __('ads.panel.saved'));
+        // §8.1: the edit session of a SUBMITTED ad — rejected is a plain
+        // save, an active ad goes back to review (T12)
+        try {
+            $result = AdFieldEditor::edit(
+                $model,
+                (int) $request->user()->id,
+                $request->all(),
+                (int) $request->input('row_version', -1),
+            );
+        } catch (AdValidationException $e) {
+            return redirect()->route('panel.ads.edit', $model->id)->withErrors($e->errors)->withInput();
+        } catch (AdSubmitException $e) {
+            // the stale form of §8.1 step 1 is a FORM error
+            return redirect()->route('panel.ads.edit', $model->id)
+                ->withErrors(['row_version' => $e->getMessage()])->withInput();
+        }
+
+        if (! $result['changed']) {
+            return $this->imagesRedirect($model)->with('status', __('ads.panel.no_change'));
+        }
+        if ($result['reviewed']) {
+            return redirect()->route('panel.ads.preview', $model->id)
+                ->with('status', __('ads.panel.edited_review'));
+        }
+
+        return redirect()->route('panel.ads.edit', $model->id)
+            ->with('status', __('ads.panel.saved_rejected'));
+    }
+
+    /** §8.4 (T8): the owner marks the ad sold — it leaves the market immediately. */
+    public function markSold(Request $request, string $ad): RedirectResponse
+    {
+        $model = $this->resolveAd($request, (int) $ad);
+
+        try {
+            AdService::markSold($model, (int) $request->user()->id);
+        } catch (AdSubmitException $e) {
+            return $this->imagesRedirect($model)->with('error', $e->getMessage());
+        }
+
+        return $this->imagesRedirect($model)->with('status', __('ads.panel.marked_sold'));
+    }
+
+    /** §8.4 (T9): the owner deletes the ad (soft — the purge belongs to module L). */
+    public function destroy(Request $request, string $ad): RedirectResponse
+    {
+        $model = $this->resolveAdWithTrashed($request, (int) $ad);
+
+        try {
+            AdService::delete($model, (int) $request->user()->id);
+        } catch (AdSubmitException $e) {
+            return $this->imagesRedirect($model)->with('error', $e->getMessage());
+        }
+
+        // the ad is gone for the owner too; the "my ads" list arrives with module J
+        return redirect()->route('panel.ads.create')->with('status', __('ads.panel.deleted'));
     }
 
     /** §6.2: submit — success lands on the read-only preview page. */
@@ -264,6 +325,8 @@ final class PanelAdController extends Controller
             'canManageImages' => AdImageService::editable($ad),
             'imageLimits' => ImageLimits::fromSettings(),
             'maxImages' => (int) Settings::get('ads.max_images'),
+            // E §8.1: these freeze at the first submit — the form disables them
+            'lockedFields' => $ad->first_submitted_at !== null ? AdFieldEditor::LOCKED : [],
         ];
     }
 }

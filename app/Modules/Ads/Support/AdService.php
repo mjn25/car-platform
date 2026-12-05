@@ -228,4 +228,51 @@ final class AdService
             'created_at' => now('UTC'),
         ]);
     }
+
+    /**
+     * §8.4 (T8): the owner takes the ad off the market. Sold is allowed ONLY
+     * from active/expired (§13.2); the ad leaves the public query immediately
+     * and G answers 410 for it from now on.
+     */
+    public static function markSold(Ad $ad, int $userId): Ad
+    {
+        if ((int) $ad->user_id !== $userId) {
+            abort(404); // §13.1: existence is not disclosed
+        }
+        if (! in_array((string) $ad->status, [Ad::STATUS_ACTIVE, Ad::STATUS_EXPIRED], true)) {
+            abort(403); // §13.2: sold only for active (and expired)
+        }
+
+        $from = (string) $ad->status;
+        $sold = AdStateMachine::transition($ad, Ad::STATUS_SOLD, 'user', $userId);
+        AdStateMachine::dispatchEvents($sold, $from, Ad::STATUS_SOLD, 'user', $userId, null);
+
+        return $sold;
+    }
+
+    /**
+     * §8.4 (T9): the owner deletes the ad — SOFT (deleted_at only); the row,
+     * the history and the image rows stay for the purge of module L. Allowed
+     * from the five writable states; a SOLD ad is history and not deletable.
+     */
+    public static function delete(Ad $ad, int $userId): Ad
+    {
+        if ($ad->trashed()) {
+            abort(404); // already deleted: existence is not disclosed twice
+        }
+        if ((int) $ad->user_id !== $userId) {
+            abort(404);
+        }
+        if (! in_array((string) $ad->status, [
+            Ad::STATUS_DRAFT, Ad::STATUS_PENDING_REVIEW, Ad::STATUS_REJECTED, Ad::STATUS_ACTIVE, Ad::STATUS_EXPIRED,
+        ], true)) {
+            abort(403); // T9 has no sold → deleted
+        }
+
+        $from = (string) $ad->status;
+        $deleted = AdStateMachine::transition($ad, Ad::STATUS_DELETED, 'user', $userId);
+        AdStateMachine::dispatchEvents($deleted, $from, Ad::STATUS_DELETED, 'user', $userId, null);
+
+        return $deleted;
+    }
 }

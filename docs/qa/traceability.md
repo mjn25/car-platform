@@ -86,8 +86,25 @@
 | E §۱۳.۳ (E-T48) | scope عمومی فقط `active` را می‌دهد | E-T48 | ✅ | `AdModerationJobTest` |
 | E §۳ (E-T50) | `ModerationGate` در production بدون ماژول F بوت نمی‌شود؛ NullModerationGate فقط local/testing | E-T50 | ✅ | `AdModerationJobTest` |
 | E §۱۳.۱ | مسیرهای پنل مالک (create/edit/update/submit/preview) با مالکیت‌محور binding؛ آگهی دیگران ۴۰۴ نه ۴۰۳ | — | ✅ | `AdCreateValidateTest` |
-| باقی‌مانده‌های ماژول E | ⬜ ویرایش فیلدها/نسخه‌ها (S6)، انقضا/تمدید/نردبان (S7)، حذف/فروخته (S7)، Purger (S9) — خط لوله تصویر در S5 انجام شد | — | ⬜ | — |
+| باقی‌مانده‌های ماژول E | ⬜ انقضا/تمدید/نردبان/تاریخچه (S7)، صفحات ادمین آگهی و `AdPublicResource` (S8)، پاک‌سازی و امنیت خروجی (S9) — ویرایش/فروخته/حذف (S6) و تصاویر (S5) انجام شد | — | ⬜ | — |
 | Contract های خواندنی برای J/G (`AdHistoryQuery`, `AdPublicResource`) | ⬜ با اسلایس‌های G/J | — | ⬜ | — |
+
+## اسلایس S6 (ماژول آگهی — ویرایش فیلدها، فروخته، حذف: US-E-08..E-10/E-14/E-15)
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| E §۸.۱ (E-T21) | فیلدهای قفل (brand/model/trim/year/calendar/condition) پس از `first_submitted_at` برای مالک رد می‌شوند؛ پیش از آن (پیش‌نویس) آزاد؛ فرم آن‌ها را غیرفعال رندر می‌کند | E-T21 | ✅ | `tests/Feature/Ads/AdFieldEditTest.php` |
+| E §۸.۱ گام ۱ (E-T22) | `row_version` فرم با دیتابیس داخل قفل مقایسه می‌شود؛ کهنه → پیام مستند «آگهی در بین زمان تغییر کرده...» و هیچ چیز ذخیره نمی‌شود | E-T22 | ✅ | `AdFieldEditTest` |
+| E §۸.۱ گام ۲ (E-T25) | اعتبارسنجی کامل روی داده ترکیبی + `contentViolations` فقط برای فیلدهای تغییرکرده؛ رد توضیحات با شماره → هیچ ذخیره‌ای (نسخه/row_version/وضعیت/لاگ دست‌نخورده) | E-T25 | ✅ | `AdFieldEditTest` |
+| E §۱۳.۱ (E-T26) | ویرایش آگهی دیگران ۴۰۴ (نه ۴۰۳) — هر دو لایه کنترلر و سرویس | E-T26 | ✅ | `AdFieldEditTest` |
+| E §۸.۱ گام ۳ (E-T60) | PUT بدون تغییر واقعی → بدون وضعیت/نسخه/row_version/لاگ با پیام «تغییری وجود ندارد» | E-T60 | ✅ | `AdFieldEditTest` |
+| E §۸.۱ گام‌های ۴..۸ (E-T23 فیلدها) | ویرایش آگهی active = یک نشست ویرایش: revision(قبل) با changed_fields مرتب طبق فهرست فیلدها → اعمال + T12(rule EDIT) → لاگ `ad.edited` با نام فیلدها → رویدادها پس از commit؛ `expires_at` دست‌نخورده؛ row_version دقیقاً +۱ (از T12) | E-T23 | ✅ | `AdFieldEditTest` |
+| E §۸.۱ (rejected) | ویرایش آگهی ردشده فقط فیلدهای قفل‌نشده را ذخیره می‌کند (بدون نسخه/بازبینی) و ارسال مجدد کل خط لوله را دوباره اجرا می‌کند (T2) | — | ✅ | `AdFieldEditTest` |
+| E §۱۱.۴/§۱۳.۲ | PUT در `pending_review` و سه وضعیت فهرستی → ۴۰۳ بدون تغییر ردیف؛ GET چهار وضعیت فهرستی تا رسیدن فهرست J به پیش‌نمایش می‌رود (با گزارش) | — | ✅ | `AdFieldEditTest` |
+| E §۸.۴ (T8) | mark-sold فقط از active/expired؛ `ended_at`+anchor=now؛ خروج فوری از Query عمومی؛ رویداد visibility(false، نه temporary)؛ audit غیربحرانی؛ بقیه وضعیت‌ها ۴۰۳ | — | ✅ | `tests/Feature/Ads/AdSoldDeleteTest.php` |
+| E §۸.۴ (T9، E-T40) | حذف نرم از پنج وضعیت نوشتنی؛ `deleted_at`/`ended_at`/anchor پر؛ فوری از عموم و از lookups عادی بیرون؛ ردیف/تصاویر/تاریخچه می‌مانند (purge با L)؛ آگهی sold حذف‌شدنی نیست؛ دوباره‌حذف ۴۰۴ | E-T40 | ✅ | `AdSoldDeleteTest` |
+| E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/mark-sold` و `DELETE /panel/ads/{ad}` با مالکیت‌محور binding؛ مهمان → login | — | ✅ | `routes/web.php` |
+| رابط کاربری §۸.۱/§۸.۴ | فرم ویرایش برای rejected/active (فیلدهای قفل غیرفعال + row_version پنهان)؛ پیش‌نمایش: «فروخته شد»/«حذف آگهی» با متن تأیید مستند | — | ✅ | `resources/views/panel/ads/edit.blade.php`، `preview.blade.php` |
 
 ## اسلایس S5 (ماژول آگهی — تصاویر: US-E-03/E-04/E-24)
 
