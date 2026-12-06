@@ -86,7 +86,7 @@
 | E §۱۳.۳ (E-T48) | scope عمومی فقط `active` را می‌دهد | E-T48 | ✅ | `AdModerationJobTest` |
 | E §۳ (E-T50) | `ModerationGate` در production بدون ماژول F بوت نمی‌شود؛ NullModerationGate فقط local/testing | E-T50 | ✅ | `AdModerationJobTest` |
 | E §۱۳.۱ | مسیرهای پنل مالک (create/edit/update/submit/preview) با مالکیت‌محور binding؛ آگهی دیگران ۴۰۴ نه ۴۰۳ | — | ✅ | `AdCreateValidateTest` |
-| باقی‌مانده‌های ماژول E | ⬜ صفحات عمومی G (فهرست/جزئیات با `AdPublicResource` که در S9 ساخته شد) — تصاویر (S5)، ویرایش/فروخته/حذف (S6)، انقضا/تمدید/نردبان/تاریخچه (S7)، ادمین آگهی (S8)، پاک‌سازی و نگهداری (S9) انجام شد | — | ⬜ | — |
+| باقی‌مانده‌های ماژول E | ✅ کامل — تصاویر (S5)، ویرایش/فروخته/حذف (S6)، انقضا/تمدید/نردبان/تاریخچه (S7)، ادمین آگهی (S8)، پاک‌سازی و نگهداری (S9)، صفحات عمومی G (S10) | — | ✅ | — |
 | Contract های خواندنی برای J/G (`AdHistoryQuery`, `AdPublicResource`) | ⬜ با اسلایس‌های G/J | — | ⬜ | — |
 
 ## اسلایس S6 (ماژول آگهی — ویرایش فیلدها، فروخته، حذف: US-E-08..E-10/E-14/E-15)
@@ -105,6 +105,21 @@
 | E §۸.۴ (T9، E-T40) | حذف نرم از پنج وضعیت نوشتنی؛ `deleted_at`/`ended_at`/anchor پر؛ فوری از عموم و از lookups عادی بیرون؛ ردیف/تصاویر/تاریخچه می‌مانند (purge با L)؛ آگهی sold حذف‌شدنی نیست؛ دوباره‌حذف ۴۰۴ | E-T40 | ✅ | `AdSoldDeleteTest` |
 | E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/mark-sold` و `DELETE /panel/ads/{ad}` با مالکیت‌محور binding؛ مهمان → login | — | ✅ | `routes/web.php` |
 | رابط کاربری §۸.۱/§۸.۴ | فرم ویرایش برای rejected/active (فیلدهای قفل غیرفعال + row_version پنهان)؛ پیش‌نمایش: «فروخته شد»/«حذف آگهی» با متن تأیید مستند | — | ✅ | `resources/views/panel/ads/edit.blade.php`، `preview.blade.php` |
+
+## اسلایس S10 (ماژول G — نمایش عمومی و سئو: US-G-01..G-05)
+
+سند G هنوز نوشته نشده (⬜ در نقشه)؛ این اسلایس از قواعد پراکندهٔ E (§۶.۴، §۷.۱، §۸.۴، §۱۱، §۱۳، E-T59) و ردیف G در 00-overview (فهرست، فیلتر، URL، sitemap، schema، ۴۱۰) ساخته شد. ماژول `PublicSite` به هیچ مدل ماژول دیگر وارد‌نمی‌شود (قاعدهٔ معماری) — همهٔ خواندن‌ها از کلاس‌های پشتیبانی E (`AdPublicListing`، `AdPublicResource`، `ImageStorage`) می‌آیند.
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| G: صفحهٔ آگهی | URL کانونی `/ads/{id}-{slug}` (§۶.۴)؛ فقط active رندر می‌شود؛ allow-list §۱۳.۳ بدون `contact_phone`/`admin_note`/`reject_reason`/`user_id`؛ JSON-LD؛ canonical | G-T01 | ✅ | `PublicAdController::show`، `show.blade.php` |
+| G: URL | اسلاگ اشتباه یا id بدون اسلاگ → **۳۰۱** به کانونی؛ id ناموجود → ۴۰۴ | G-T02 | ✅ | `PublicAdController::show` |
+| G: ۴۱۰ | `sold` و `deleted` (حتی soft-deleted) → **۴۱۰ دائمی** بدون هیچ محتوایی از آگهی + noindex (§۸.۴) | G-T03 | ✅ | `gone.blade.php` |
+| G: ۴۰۴ موقت (E-T59) | draft/pending/rejected/expired/suspended → ۴۰۴ موقت، **هرگز ۴۱۰** | G-T04 | ✅ | `PublicAdController::show` |
+| G: فهرست | فقط active؛ ترتیب نردبانی (bumped desc، سپس last_activated، سپس id)؛ فیلترهای برند/شهر/وضعیت/بازهٔ قیمت؛ صفحه‌بندی ۲۰؛ آگهی sold فوراً بیرون | G-T05 | ✅ | `AdPublicListing`، `index.blade.php` |
+| G: sitemap/robots | sitemap فقط home+/ads+آگهی‌های active با lastmod؛ robots مسیرهای /panel و /admin را می‌بندد | G-T06 | ✅ | `PublicAdController::sitemap/robots` |
+| E §۱۳.۳ ارتقا | `AdPublicResource` به شکل دقیق سند: نام‌های برند/مدل/شهر، تصاویر فقط medium/thumb، `seller {public_id, type, display_name, is_verified}` (dealer: businessName)؛ تست E-T46 به‌روز شد | E-T46 | ✅ | `AdPublicResource` |
+| فرض‌های S10 | کش رویداد‌محور AdEdited/AdBumped (بند §۱۲) فعلاً پیاده نشده — تک‌نوده و دادهٔ کم؛ صفحه‌بندی ۲۰ [فرض]؛ is_verified = verification_status==='approved' [فرض]؛ JSON-LD = Product/Offer [فرض]؛ صفحهٔ آگهی در دورهٔ بررسی ۴۰۴ موقت است (نه ۴۱۰) | — | — | — |
 
 ## اسلایس S9 (ماژول آگهی — پاک‌سازی، نگهداری و قرارداد عمومی: US-E-17..E-21، E-T42..T48)
 

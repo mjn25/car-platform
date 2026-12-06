@@ -209,12 +209,12 @@ final class AdPurgeMaintenanceTest extends AdImageTestCase
 
         // E §13.3: the allow-list, compared key by key — nothing extra
         $this->assertSame([
-            'id', 'title', 'slug', 'description', 'price', 'price_type',
-            'sale_type', 'down_payment', 'installment_count', 'installment_amount',
-            'brand_id', 'model_id', 'trim_id', 'year', 'condition', 'city_id',
-            'mileage', 'color_id', 'fuel_type', 'gearbox', 'body_condition',
+            'id', 'slug', 'title', 'description', 'brand', 'model', 'trim',
+            'year', 'year_calendar', 'condition', 'city', 'mileage', 'color',
+            'fuel_type', 'gearbox', 'body_condition', 'sale_type', 'price_type',
+            'price', 'down_payment', 'installment_count', 'installment_amount',
             'images', 'first_published_at', 'last_activated_at', 'bumped_at',
-            'user_type',
+            'seller',
         ], $keys);
         $this->assertArrayNotHasKey('contact_phone', $resource);
         $this->assertArrayNotHasKey('admin_note', $resource);
@@ -222,7 +222,11 @@ final class AdPurgeMaintenanceTest extends AdImageTestCase
         $this->assertArrayNotHasKey('reject_reason_internal', $resource);
         $this->assertArrayNotHasKey('user_id', $resource);
         $this->assertSame(2, count($resource['images']));
-        $this->assertSame('personal', $resource['user_type']);
+        $this->assertSame('personal', $resource['seller']['type']);
+        $this->assertSame('پژو', $resource['brand']);
+        $this->assertSame('۲۰۶', $resource['model']);
+        $this->assertFalse($resource['seller']['is_verified']); // the fixture user is unverified
+        $this->assertSame('کاربر آزمون', $resource['seller']['display_name']);
     }
 
     #[Test]

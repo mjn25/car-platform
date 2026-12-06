@@ -8,6 +8,7 @@ use App\Modules\Identity\Http\Controllers\LogoutController;
 use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use App\Modules\Identity\Http\Controllers\SessionController;
+use App\Modules\PublicSite\Http\Controllers\PublicAdController;
 use Illuminate\Support\Facades\Route;
 
 // public landing; held users are diverted by the terms.accepted middleware
@@ -17,6 +18,13 @@ Route::get('/', function () {
 
 // target of Laravel's RedirectIfAuthenticated defaults; panel comes with module C
 Route::redirect('/home', '/')->name('home');
+
+// G — the public surface: only ACTIVE ads exist here (E §13.2; 410 for
+// sold/deleted, a temporary 404 for the other non-active states, E-T59)
+Route::get('/ads', [PublicAdController::class, 'index'])->name('ads.index');
+Route::get('/ads/{publicId}', [PublicAdController::class, 'show'])->name('ads.show');
+Route::get('/sitemap.xml', [PublicAdController::class, 'sitemap']);
+Route::get('/robots.txt', [PublicAdController::class, 'robots']);
 
 // B §6.B1 (B-T27): re-acceptance of a new terms version
 // (doc route table B §5: GET/POST /terms/accept)
