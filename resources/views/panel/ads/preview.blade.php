@@ -42,6 +42,31 @@
         {{-- E §9 (S5): the pictures — manageable only while the ad is draft/rejected/active --}}
         @include('panel.ads._images')
 
+        {{-- E §8.2/§8.3 (S7): renew the EXPIRED ad (T7) and bump the ACTIVE
+             one — the documented button home is the J list row; until that
+             list exists the preview page hosts them --}}
+        @php
+            $canRenew = $ad->status === \App\Modules\Ads\Models\Ad::STATUS_EXPIRED;
+            $canBump = $ad->status === \App\Modules\Ads\Models\Ad::STATUS_ACTIVE;
+        @endphp
+
+        @if ($canRenew || $canBump)
+            <section>
+                @if ($canRenew)
+                    <form method="POST" action="{{ route('panel.ads.renew', $ad->id) }}">
+                        @csrf
+                        <button type="submit">{{ __('ads.panel.renew') }}</button>
+                    </form>
+                @endif
+                @if ($canBump)
+                    <form method="POST" action="{{ route('panel.ads.bump', $ad->id) }}">
+                        @csrf
+                        <button type="submit">{{ __('ads.panel.bump') }}</button>
+                    </form>
+                @endif
+            </section>
+        @endif
+
         {{-- E §8.4 (S6): take the ad off the market — sold (T8: active/expired)
              and the soft delete (T9: the five writable states; the confirm text
              is the documented «حذف آگهی قابل بازگشت نیست»). sold/deleted/suspended

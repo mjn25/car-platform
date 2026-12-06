@@ -14,6 +14,12 @@ return [
         'limit_reached' => 'سقف آگهی شما پر است: :reason',
         // E §8.1 step 1 (S6) — the form's row_version against the database
         'stale_form' => 'آگهی در بین زمان تغییر کرده، دوباره بارگذاری کنید.',
+        // E §8.2 (S7) — each renew precondition carries its message
+        'renew_only_expired' => 'فقط آگهی‌های منقضی قابل تمدیدند.',
+        'renew_window_passed' => 'مهلت تمدید گذشته؛ آگهی جدید ثبت کنید.',
+        'renew_max_reached' => 'سقف تمدید این آگهی پر شده است.',
+        // E §8.3 (S7)
+        'bump_daily_limit' => 'امروز بیش از این نمی‌توانید نردبان کنید؛ فردا دوباره تلاش کنید.',
     ],
 
     'validation' => [
@@ -77,6 +83,11 @@ return [
         'delete_warning' => 'حذف آگهی قابل بازگشت نیست.',
         'save_changes' => 'ذخیره تغییرات',
         'edit_hint_active' => 'با ذخیره، آگهی تا تأیید دوباره از نتایج برداشته می‌شود.',
+        // E §8.2/§8.3 (S7)
+        'renewed' => 'آگهی برای تأیید مجدد ارسال شد. پس از تأیید، مدت انتشار تازه می‌شود.',
+        'bumped' => 'آگهی شما نردبان شد و به بالای نتایج می‌رود.',
+        'renew' => 'تمدید آگهی',
+        'bump' => 'نردبان',
     ],
 
     // E §9 (S5): the pictures. The doc fixes only §9.1 step 1, §9.2 floor and

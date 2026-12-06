@@ -115,6 +115,34 @@ final class PanelAdController extends Controller
         return $this->imagesRedirect($model)->with('status', __('ads.panel.marked_sold'));
     }
 
+    /** §8.2 (T7): the owner renews an EXPIRED ad — back to review, fresh lifetime on approval. */
+    public function renew(Request $request, string $ad): RedirectResponse
+    {
+        $model = $this->resolveAd($request, (int) $ad);
+
+        try {
+            AdService::renew($model, $request->user());
+        } catch (AdSubmitException $e) {
+            return $this->imagesRedirect($model)->with('error', $e->getMessage());
+        }
+
+        return $this->imagesRedirect($model)->with('status', __('ads.panel.renewed'));
+    }
+
+    /** §8.3: the owner bumps an ACTIVE ad (free quota until monetization). */
+    public function bump(Request $request, string $ad): RedirectResponse
+    {
+        $model = $this->resolveAd($request, (int) $ad);
+
+        try {
+            AdService::bump($model, (int) $request->user()->id);
+        } catch (AdSubmitException $e) {
+            return $this->imagesRedirect($model)->with('error', $e->getMessage());
+        }
+
+        return $this->imagesRedirect($model)->with('status', __('ads.panel.bumped'));
+    }
+
     /** §8.4 (T9): the owner deletes the ad (soft — the purge belongs to module L). */
     public function destroy(Request $request, string $ad): RedirectResponse
     {

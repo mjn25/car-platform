@@ -4,6 +4,7 @@ namespace App\Modules\Ads\Support;
 
 use App\Modules\Ads\Contracts\AdDraftData;
 use App\Modules\Ads\Contracts\ModerationGate;
+use App\Modules\Ads\Events\AdBumped;
 use App\Modules\Ads\Events\AdPendingReview;
 use App\Modules\Ads\Events\AdSubmitted;
 use App\Modules\Ads\Models\Ad;
@@ -14,7 +15,9 @@ use App\Modules\Core\Support\Audit\AuditLogger;
 use App\Modules\Core\Support\Audit\Subject;
 use App\Modules\Core\Support\Normalizer;
 use App\Modules\Core\Support\Settings\Settings;
+use App\Modules\Core\Support\TehranClock;
 use App\Modules\Identity\Contracts\UserDirectory;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -274,5 +277,110 @@ final class AdService
         AdStateMachine::dispatchEvents($deleted, $from, Ad::STATUS_DELETED, 'user', $userId, null);
 
         return $deleted;
+    }
+
+    /**
+     * §8.2 (T7): the owner renews an EXPIRED ad. Every precondition failure
+     * carries ITS message (§8.2); the effect is the full T7 — back to
+     * pending_review with renewed_count++ — and the approval afterwards
+     * gives a FRESH lifetime because expires_at has already passed.
+     */
+    public static function renew(Ad $ad, object $user): Ad
+    {
+        $userId = (int) $user->id;
+        if ((int) $ad->user_id !== $userId) {
+            abort(404); // §13.1: existence is not disclosed
+        }
+
+        $windowDays = (int) Settings::get('ads.renew.window_days');
+        $maxTimes = (int) Settings::get('ads.renew.max_times');
+
+        $renewed = DB::transaction(function () use ($ad, $user, $userId, $windowDays, $maxTimes): Ad {
+            $locked = Ad::query()->lockForUpdate()->findOrFail((int) $ad->id);
+
+            // §8.2 preconditions, in the documented order
+            if ((string) $locked->status !== Ad::STATUS_EXPIRED) {
+                throw new AdSubmitException(__('ads.errors.renew_only_expired'));
+            }
+            $endedAt = $locked->ended_at;
+            if ($windowDays > 0 && ($endedAt === null || TehranClock::now()->gt($endedAt->copy()->addDays($windowDays)))) {
+                throw new AdSubmitException(__('ads.errors.renew_window_passed'));
+            }
+            if ($maxTimes > 0 && (int) $locked->renewed_count >= $maxTimes) {
+                throw new AdSubmitException(__('ads.errors.renew_max_reached'));
+            }
+            $limits = app(ModerationGate::class)->checkLimits($user, $locked, 'renew');
+            if (! $limits->ok) {
+                $retry = $limits->retryAt !== null ? ' '.$limits->retryAt->format('Y-m-d H:i') : '';
+                throw new AdSubmitException(__('ads.errors.limit_reached', ['reason' => (string) $limits->reason]).$retry);
+            }
+
+            $fresh = AdStateMachine::transition($locked, Ad::STATUS_PENDING_REVIEW, 'user', $userId, 'RENEW');
+            AuditLogger::record('ad.renewed', Actor::user($userId), Subject::make('ad', (int) $fresh->id));
+
+            return $fresh;
+        }, 3);
+
+        // events AFTER commit (E §12)
+        $fresh = Ad::query()->findOrFail((int) $ad->id);
+        AdStateMachine::dispatchEvents($fresh, Ad::STATUS_EXPIRED, Ad::STATUS_PENDING_REVIEW, 'user', $userId, 'RENEW');
+        event(new AdPendingReview((int) $ad->id, (string) $fresh->review_mode, 'renew'));
+
+        return $fresh;
+    }
+
+    /**
+     * §8.3: the owner bumps an ACTIVE ad — free quota until monetization.
+     * The quotas count the TEHRAN calendar day (E-T38) under the ad row
+     * lock; a bump NEVER touches expires_at.
+     */
+    public static function bump(Ad $ad, int $userId): Ad
+    {
+        if ((int) $ad->user_id !== $userId) {
+            abort(404); // §13.1: existence is not disclosed
+        }
+
+        $bumped = DB::transaction(function () use ($ad, $userId): Ad {
+            $locked = Ad::query()->lockForUpdate()->findOrFail((int) $ad->id);
+            if ((string) $locked->status !== Ad::STATUS_ACTIVE) {
+                abort(403); // §13.2: bump only for active
+            }
+
+            [$dayStart, $dayEnd] = self::tehranDayWindow();
+            $perAd = (int) Settings::get('ads.bump.per_ad_per_day');
+            $perUser = (int) Settings::get('ads.bump.per_user_per_day');
+            if ($perAd > 0 && DB::table('ad_bumps')->where('ad_id', (int) $locked->id)
+                ->whereBetween('bumped_at', [$dayStart, $dayEnd])->count() >= $perAd) {
+                throw new AdSubmitException(__('ads.errors.bump_daily_limit'));
+            }
+            if ($perUser > 0 && DB::table('ad_bumps')->join('ads', 'ads.id', '=', 'ad_bumps.ad_id')
+                ->where('ads.user_id', $userId)->whereBetween('ad_bumps.bumped_at', [$dayStart, $dayEnd])->count() >= $perUser) {
+                throw new AdSubmitException(__('ads.errors.bump_daily_limit'));
+            }
+
+            DB::table('ad_bumps')->insert([
+                'ad_id' => (int) $locked->id,
+                'user_id' => $userId,
+                'bumped_at' => now('UTC'),
+            ]);
+            AuditLogger::record('ad.bumped', Actor::user($userId), Subject::make('ad', (int) $locked->id));
+
+            return $locked;
+        }, 3);
+
+        event(new AdBumped((int) $ad->id)); // after commit (E §12)
+
+        return $bumped;
+    }
+
+    /** The [start, end] of the CURRENT Tehran calendar day, as UTC datetimes (§8.3).
+     *
+     * @return array{0: CarbonInterface, 1: CarbonInterface}
+     */
+    private static function tehranDayWindow(): array
+    {
+        $now = TehranClock::now();
+
+        return [$now->copy()->startOfDay()->setTimezone('UTC'), $now->copy()->endOfDay()->setTimezone('UTC')];
     }
 }

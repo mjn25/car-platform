@@ -86,7 +86,7 @@
 | E §۱۳.۳ (E-T48) | scope عمومی فقط `active` را می‌دهد | E-T48 | ✅ | `AdModerationJobTest` |
 | E §۳ (E-T50) | `ModerationGate` در production بدون ماژول F بوت نمی‌شود؛ NullModerationGate فقط local/testing | E-T50 | ✅ | `AdModerationJobTest` |
 | E §۱۳.۱ | مسیرهای پنل مالک (create/edit/update/submit/preview) با مالکیت‌محور binding؛ آگهی دیگران ۴۰۴ نه ۴۰۳ | — | ✅ | `AdCreateValidateTest` |
-| باقی‌مانده‌های ماژول E | ⬜ انقضا/تمدید/نردبان/تاریخچه (S7)، صفحات ادمین آگهی و `AdPublicResource` (S8)، پاک‌سازی و امنیت خروجی (S9) — ویرایش/فروخته/حذف (S6) و تصاویر (S5) انجام شد | — | ⬜ | — |
+| باقی‌مانده‌های ماژول E | ⬜ صفحات ادمین آگهی و `AdPublicResource` (S8)، پاک‌سازی و امنیت خروجی (S9) — تصاویر (S5)، ویرایش/فروخته/حذف (S6)، انقضا/تمدید/نردبان/تاریخچه (S7) انجام شد | — | ⬜ | — |
 | Contract های خواندنی برای J/G (`AdHistoryQuery`, `AdPublicResource`) | ⬜ با اسلایس‌های G/J | — | ⬜ | — |
 
 ## اسلایس S6 (ماژول آگهی — ویرایش فیلدها، فروخته، حذف: US-E-08..E-10/E-14/E-15)
@@ -105,6 +105,19 @@
 | E §۸.۴ (T9، E-T40) | حذف نرم از پنج وضعیت نوشتنی؛ `deleted_at`/`ended_at`/anchor پر؛ فوری از عموم و از lookups عادی بیرون؛ ردیف/تصاویر/تاریخچه می‌مانند (purge با L)؛ آگهی sold حذف‌شدنی نیست؛ دوباره‌حذف ۴۰۴ | E-T40 | ✅ | `AdSoldDeleteTest` |
 | E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/mark-sold` و `DELETE /panel/ads/{ad}` با مالکیت‌محور binding؛ مهمان → login | — | ✅ | `routes/web.php` |
 | رابط کاربری §۸.۱/§۸.۴ | فرم ویرایش برای rejected/active (فیلدهای قفل غیرفعال + row_version پنهان)؛ پیش‌نمایش: «فروخته شد»/«حذف آگهی» با متن تأیید مستند | — | ✅ | `resources/views/panel/ads/edit.blade.php`، `preview.blade.php` |
+
+## اسلایس S7 (ماژول آگهی — انقضا، تمدید، نردبان، تاریخچه: US-E-11/E-12/E-13/E-16/E-21)
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| E §۱۰ (E-T35) | `ads:expire` فقط آگهی‌های `active` سررسیدشده را منقضی می‌کند؛ `ended_at = expires_at`، anchor = expires_at (§۱۱.۱)؛ سقف ۵۰۰؛ هر ردیف در تراکنش جدا با بازبینی وضعیت زیر قفل؛ اجرای دوباره هیچ تغییرِ اضافه نمی‌دهد؛ pending/draft/آگهی آینده دست‌نخورده | E-T35 | ✅ | `app/Modules/Ads/Console/AdExpireCommand.php`، `tests/Feature/Ads/AdExpireRenewBumpTest.php` |
+| E §۸.۲ (E-T36) | هر پیش‌شرط تمدید پیام مستند خودش را دارد: فقط expired، پنجره‌ی `ended_at + ads.renew.window_days`، سقف `ads.renew.max_times` (۰ = بی‌سقف [فرض])، `checkLimits($user, $ad, 'renew')`؛ خروج از مهلت → رد بدون تغییر `renewed_count` | E-T36 | ✅ | `tests/Feature/Ads/AdExpireRenewBumpTest.php` |
+| E §۸.۲ (E-T37) | تمدید معتبر = T7 کامل با rule `RENEW`: `pending_review`/`review_mode`/`pending_since`، `ended_at=null`، anchor=null، `renewed_count++`؛ لاگ `ad.renewed`؛ رویداد `AdPendingReview(reason=renew)` پس از commit؛ پس از تأیید، `expires_at = now + active_days` (عمر تازه) | E-T37 | ✅ | `AdExpireRenewBumpTest` |
+| E §۸.۳ (E-T38) | نردبان: سهمیه‌ها بر پایه‌ی **روز تقویمی تهران** (per_ad/per_user) زیر قفل ردیف آگهی شمرده می‌شوند؛ شکست = پیام مستند؛ نردبان دوم در همان روز تهران رد، بعد از نیمه‌شب تهران باز؛ `expires_at` هرگز تغییر نمی‌کند؛ درج `ad_bumps` + لاگ `ad.bumped` + رویداد `AdBumped`؛ مقدار ۰ سهمیه = بی‌سقف [فرض] | E-T38 | ✅ | `AdExpireRenewBumpTest` |
+| E §۸.۳ (E-T39) | نردبان آگهی غیر active رد (expired/pending/rejected/draft) بدون درج سطر | E-T39 | ✅ | `AdExpireRenewBumpTest` |
+| E §۱۱.۲ (E-T41) | `AdHistoryQuery::forUser`: با `withTrashed()`؛ وضعیت‌های جاری همیشه، غیرفعال‌ها فقط تا `retention.user_view_months` (cutoff از TehranClock)؛ آگهی بایگانیِ ۷ ماهه در پنل دیده نمی‌شود ولی در دیتابیس هست؛ دامنه‌ی سخت به کاربر | E-T41 | ✅ | `app/Modules/Ads/Support/AdHistoryQuery.php`، `tests/Feature/Ads/AdHistoryQueryTest.php` |
+| E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/renew` و `POST /panel/ads/{ad}/bump` با مالکیت‌محور binding (آگهی دیگران ۴۰۴) | — | ✅ | `routes/web.php` |
+| رابط کاربری §۸.۲/§۸.۳ | دکمه‌های «تمدید آگهی» (expired) و «نردبان» (active) موقتاً روی صفحه پیش‌نمایش؛ خانه‌ی مستند آن‌ها ردیف فهرست آگهی‌های من است و با ماژول J جابه‌جا می‌شود (با گزارش) | — | ✅ | `resources/views/panel/ads/preview.blade.php` |
 
 ## اسلایس S5 (ماژول آگهی — تصاویر: US-E-03/E-04/E-24)
 
