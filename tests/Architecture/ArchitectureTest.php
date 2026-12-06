@@ -8,7 +8,7 @@ use Symfony\Component\Finder\Finder;
 class ArchitectureTest extends TestCase
 {
     /** فایل‌هایی که اجازه‌ی forceDelete( دارند (Purgerهای بخش L). */
-    private const FORCE_DELETE_ALLOWED_DIRS = ['app/Modules/Legal/Purgers'];
+    private const FORCE_DELETE_ALLOWED_DIRS = ['app/Modules/Legal/Purgers', 'app/Modules/Ads/Support/AdPurger.php'];
 
     /** Bladeهایی که اجازه‌ی {!! دارند: فقط خروجی Markdown-رندرشده (بدون HTML خام؛ html_input=strip). */
     private const RAW_BLADE_ALLOWED = ['resources/views/terms/page.blade.php'];
@@ -49,8 +49,8 @@ class ArchitectureTest extends TestCase
         $bad = [];
         foreach ($this->files('app', '*.php') as $rel => $code) {
             foreach (self::FORCE_DELETE_ALLOWED_DIRS as $dir) {
-                if (str_starts_with($rel, $dir.'/')) {
-                    continue 2;
+                if (str_starts_with($rel, $dir.'/') || $rel === $dir) {
+                    continue 2; // dirs of the legal purgers + the documented E purger
                 }
             }
             if (str_contains($code, 'forceDelete(')) {

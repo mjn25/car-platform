@@ -86,7 +86,7 @@
 | E §۱۳.۳ (E-T48) | scope عمومی فقط `active` را می‌دهد | E-T48 | ✅ | `AdModerationJobTest` |
 | E §۳ (E-T50) | `ModerationGate` در production بدون ماژول F بوت نمی‌شود؛ NullModerationGate فقط local/testing | E-T50 | ✅ | `AdModerationJobTest` |
 | E §۱۳.۱ | مسیرهای پنل مالک (create/edit/update/submit/preview) با مالکیت‌محور binding؛ آگهی دیگران ۴۰۴ نه ۴۰۳ | — | ✅ | `AdCreateValidateTest` |
-| باقی‌مانده‌های ماژول E | ⬜ پاک‌سازی و امنیت خروجی (S9)، صفحات عمومی G و `AdPublicResource` — تصاویر (S5)، ویرایش/فروخته/حذف (S6)، انقضا/تمدید/نردبان/تاریخچه (S7)، ادمینِ بررسی و مدیریت آگهی (S8) انجام شد | — | ⬜ | — |
+| باقی‌مانده‌های ماژول E | ⬜ صفحات عمومی G (فهرست/جزئیات با `AdPublicResource` که در S9 ساخته شد) — تصاویر (S5)، ویرایش/فروخته/حذف (S6)، انقضا/تمدید/نردبان/تاریخچه (S7)، ادمین آگهی (S8)، پاک‌سازی و نگهداری (S9) انجام شد | — | ⬜ | — |
 | Contract های خواندنی برای J/G (`AdHistoryQuery`, `AdPublicResource`) | ⬜ با اسلایس‌های G/J | — | ⬜ | — |
 
 ## اسلایس S6 (ماژول آگهی — ویرایش فیلدها، فروخته، حذف: US-E-08..E-10/E-14/E-15)
@@ -105,6 +105,20 @@
 | E §۸.۴ (T9، E-T40) | حذف نرم از پنج وضعیت نوشتنی؛ `deleted_at`/`ended_at`/anchor پر؛ فوری از عموم و از lookups عادی بیرون؛ ردیف/تصاویر/تاریخچه می‌مانند (purge با L)؛ آگهی sold حذف‌شدنی نیست؛ دوباره‌حذف ۴۰۴ | E-T40 | ✅ | `AdSoldDeleteTest` |
 | E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/mark-sold` و `DELETE /panel/ads/{ad}` با مالکیت‌محور binding؛ مهمان → login | — | ✅ | `routes/web.php` |
 | رابط کاربری §۸.۱/§۸.۴ | فرم ویرایش برای rejected/active (فیلدهای قفل غیرفعال + row_version پنهان)؛ پیش‌نمایش: «فروخته شد»/«حذف آگهی» با متن تأیید مستند | — | ✅ | `resources/views/panel/ads/edit.blade.php`، `preview.blade.php` |
+
+## اسلایس S9 (ماژول آگهی — پاک‌سازی، نگهداری و قرارداد عمومی: US-E-17..E-21، E-T42..T48)
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| E §۱۱.۳ (E-T42) | `AdPurger::purge` آگهی با anchor ۲۵ ماه را کامل پاک می‌کند (فایل‌ها، images، revisions، bumps، آمار از طریق قرارداد N، رکورد) و `ad_status_history` می‌ماند؛ لاگ بحرانی `ad.purged` فقط با شناسه؛ آگهی ۲۳ ماهه، دارای legal hold، active و pending پاک نمی‌شود؛ `purgeEligible` ورودی دسته‌ای L | E-T42 | ✅ | `AdPurger`، `AdStatsDirectory` + `NullAdStatsDirectory` |
+| E §۹.۴/§۱۱.۳ (E-T43) | فایل غایب purge را متوقف نمی‌کند (log+continue)؛ `ads:sweep-orphans` فقط فایل‌های بدون رجوع قدیمی‌تر از ۲۴ ساعت را حذف می‌کند (سقف ۱۰۰۰)؛ فایل تازه و رجوع‌شده می‌مانند | E-T43 | ✅ | `AdPurger::deleteImageFiles`، `SweepOrphansCommand` |
+| E §۱۰ (E-T44) | `ads:cleanup-drafts` پیش‌نویس قدیمی‌تر از `ads.draft_ttl_days` را T13 حذف می‌کند (anchor + تاریخچه + رویداد)؛ پیش‌نویس تازه و آگهی فعال دست‌نخورده؛ ۵۰۰ در اجرا، idempotent | E-T44 | ✅ | `CleanupDraftsCommand` |
+| E §۹.۴ (E-T45) | `ads:purge-images` فایل‌های تصویری آگهی‌های غیرفعال کاربر **شخصی** پس از `retention.personal_image_days` از anchor را فیزیکی حذف می‌کند و ردیف‌ها با `deleted_at` می‌مانند؛ آگهی تازه و کاربر dealer دست‌نخورده | E-T45 | ✅ | `PurgeImagesCommand` |
+| E §۱۳.۳ (E-T46) | `AdPublicResource` allow-list سخت‌گیرانه — مقایسه کلید‌به‌کلید: بدون `contact_phone`/`user_id`/`admin_note`/`reject_reason_*`؛ تصاویر و `user_type` (از قرارداد Identity) شامل | E-T46 | ✅ | `AdPublicResource` |
+| E §۱۳.۲ (E-T47) | کاربر عادی به همهٔ مسیرهای ادمین ۴۰۳ می‌گیرد و هیچ معادل HTTP برای پاک‌سازی وجود ندارد | E-T47 | ✅ | `AdPurgeMaintenanceTest` |
+| E §۱۳.۲ (E-T48) | scope عمومی `Ad::public()` فقط active است: draft/pending/rejected در هیچ پرس‌وجوی عمومی نیستند | E-T48 | ✅ | `Ad::scopePublic` |
+| E §۱۰ گزارش SLA | `ads:pending-sla-report` شمارش manual pending قدیمی‌تر از ۴۸ ساعت برای کارت داشبورد C | — | ✅ | `PendingSlaReportCommand` |
+| قاعدهٔ معماری | forceDelete فقط در purgerهای مجاز — `AdPurger` (purger مستند E) به allowlist معماری اضافه شد | — | ✅ | `ArchitectureTest` |
 
 ## اسلایس S8 (ماژول آگهی — ادمینِ بررسی و مدیریت آگهی: US-C-05/C-06، C-T12/18/19/22/23/24)
 

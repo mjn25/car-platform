@@ -29,11 +29,11 @@ final class EventCatalog
         'ad.submitted' => ['critical' => false, 'meta' => ['decision']],
         'ad.status_changed' => ['critical' => true, 'meta' => ['from', 'to', 'reason', 'rule']],
         'ad.edited' => ['critical' => false, 'meta' => ['fields', 'reason']],
+        'ad.purged' => ['critical' => true, 'meta' => []],
         'ad.bumped' => ['critical' => false, 'meta' => []],
         'ad.renewed' => ['critical' => false, 'meta' => []],
         'ad.image_added' => ['critical' => false, 'meta' => ['image_id']],
         'ad.image_removed' => ['critical' => false, 'meta' => ['image_id']],
-        'ad.purged' => ['critical' => true, 'meta' => []],
         'admin.viewed_user' => ['critical' => true, 'meta' => ['legal_request_id']],
         'admin.viewed_ad_private' => ['critical' => false, 'meta' => []],
         // C §12: admin dashboard events

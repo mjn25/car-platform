@@ -8,7 +8,11 @@ use App\Modules\Admin\Http\Middleware\EnsureAdminEnrolled;
 use App\Modules\Admin\Http\Middleware\MustChangePassword;
 use App\Modules\Ads\Console\AdExpireCommand;
 use App\Modules\Ads\Console\CheckEnvCommand;
+use App\Modules\Ads\Console\CleanupDraftsCommand;
 use App\Modules\Ads\Console\ModeratePendingCommand;
+use App\Modules\Ads\Console\PendingSlaReportCommand;
+use App\Modules\Ads\Console\PurgeImagesCommand;
+use App\Modules\Ads\Console\SweepOrphansCommand;
 use App\Modules\Core\Http\Middleware\ForceHttps;
 use App\Modules\Core\Http\Middleware\NoIndexForPrivate;
 use App\Modules\Core\Http\Middleware\RequestContextMiddleware;
@@ -38,6 +42,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ModeratePendingCommand::class,
         AdExpireCommand::class,
         CheckEnvCommand::class,
+        CleanupDraftsCommand::class,
+        PurgeImagesCommand::class,
+        SweepOrphansCommand::class,
+        PendingSlaReportCommand::class,
     ])
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->prepend([
