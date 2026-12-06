@@ -111,6 +111,12 @@ final class AdminRolesTest extends TestCase
             'admin/users/{publicId}/notes', 'admin/users/{publicId}/suspend',
             'admin/users/{publicId}/unsuspend', 'admin/users/{publicId}/ban',
             'admin/users/{publicId}/type',
+            // C §10.1/§10.2 (S8): the ad review queue and the ad list
+            'admin/ads/review', 'admin/ads/review/{ad}',
+            'admin/ads/review/{ad}/approve', 'admin/ads/review/{ad}/reject',
+            'admin/ads/review/{ad}/release',
+            'admin/ads', 'admin/ads/{ad}', 'admin/ads/{ad}/edit',
+            'admin/ads/{ad}/suspend', 'admin/ads/{ad}/unsuspend',
         ];
         $this->assertSame([], array_values(array_diff(array_keys($adminRoutes), $expected)),
             'a new admin route was added without updating the C-T31 gate scan');

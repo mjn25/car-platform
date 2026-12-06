@@ -119,4 +119,17 @@ class ArchitectureTest extends TestCase
         }
         $this->assertSame([], $bad, 'متن فارسی داخل کد (باید در lang/fa باشد): '.implode(', ', $bad));
     }
+
+    // C §۱۰.۱/§۱۰.۲ (C-T23): ad mutations in admin code go ONLY through AdAdminService
+    public function test_admin_code_mutates_ads_only_through_the_service(): void
+    {
+        $bad = [];
+        foreach ($this->files('app/Modules/Admin', '*.php') as $rel => $code) {
+            if (preg_match('/\$ad[a-zA-Z]*->update\(|Ad::query\(\)[^;]*->update\(/', $code)) {
+                $bad[] = $rel;
+            }
+        }
+        $this->assertSame([], $bad, 'تغییر آگهی در کد ادمین فقط از AdAdminService: '.implode(', ', $bad));
+        $this->assertFileExists('app/Modules/Ads/Support/AdAdminService.php');
+    }
 }

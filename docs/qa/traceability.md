@@ -86,7 +86,7 @@
 | E §۱۳.۳ (E-T48) | scope عمومی فقط `active` را می‌دهد | E-T48 | ✅ | `AdModerationJobTest` |
 | E §۳ (E-T50) | `ModerationGate` در production بدون ماژول F بوت نمی‌شود؛ NullModerationGate فقط local/testing | E-T50 | ✅ | `AdModerationJobTest` |
 | E §۱۳.۱ | مسیرهای پنل مالک (create/edit/update/submit/preview) با مالکیت‌محور binding؛ آگهی دیگران ۴۰۴ نه ۴۰۳ | — | ✅ | `AdCreateValidateTest` |
-| باقی‌مانده‌های ماژول E | ⬜ صفحات ادمین آگهی و `AdPublicResource` (S8)، پاک‌سازی و امنیت خروجی (S9) — تصاویر (S5)، ویرایش/فروخته/حذف (S6)، انقضا/تمدید/نردبان/تاریخچه (S7) انجام شد | — | ⬜ | — |
+| باقی‌مانده‌های ماژول E | ⬜ پاک‌سازی و امنیت خروجی (S9)، صفحات عمومی G و `AdPublicResource` — تصاویر (S5)، ویرایش/فروخته/حذف (S6)، انقضا/تمدید/نردبان/تاریخچه (S7)، ادمینِ بررسی و مدیریت آگهی (S8) انجام شد | — | ⬜ | — |
 | Contract های خواندنی برای J/G (`AdHistoryQuery`, `AdPublicResource`) | ⬜ با اسلایس‌های G/J | — | ⬜ | — |
 
 ## اسلایس S6 (ماژول آگهی — ویرایش فیلدها، فروخته، حذف: US-E-08..E-10/E-14/E-15)
@@ -105,6 +105,20 @@
 | E §۸.۴ (T9، E-T40) | حذف نرم از پنج وضعیت نوشتنی؛ `deleted_at`/`ended_at`/anchor پر؛ فوری از عموم و از lookups عادی بیرون؛ ردیف/تصاویر/تاریخچه می‌مانند (purge با L)؛ آگهی sold حذف‌شدنی نیست؛ دوباره‌حذف ۴۰۴ | E-T40 | ✅ | `AdSoldDeleteTest` |
 | E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/mark-sold` و `DELETE /panel/ads/{ad}` با مالکیت‌محور binding؛ مهمان → login | — | ✅ | `routes/web.php` |
 | رابط کاربری §۸.۱/§۸.۴ | فرم ویرایش برای rejected/active (فیلدهای قفل غیرفعال + row_version پنهان)؛ پیش‌نمایش: «فروخته شد»/«حذف آگهی» با متن تأیید مستند | — | ✅ | `resources/views/panel/ads/edit.blade.php`، `preview.blade.php` |
+
+## اسلایس S8 (ماژول آگهی — ادمینِ بررسی و مدیریت آگهی: US-C-05/C-06، C-T12/18/19/22/23/24)
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| C §۵.۴/§۸.۴ (C-T19) | `review_claims`: قفل نرم ۱۰ دقیقه‌ای per-ad؛ بازکردن صفحهٔ بررسی = ادعا؛ ادمین دوم پیام «در حال بررسی» می‌بیند و approve/reject او ۴۰۳ است؛ انقضای ادعا (بک‌دیت) آزاد می‌کند؛ مالک ادعا می‌تواند آزاد کند؛ تصمیم نهایی ادعا را پاک می‌کند | C-T19 | ✅ | migration `review_claims`، `AdAdminService::claim/release`، `AdminAdReviewController` |
+| C §۱۰.۱ (C-T22) | دوبار کلیک روی رد = یک انتقال، یک ردیف تاریخچه، یک لاگ `ad.status_changed` (ادمپوتنت در `AdAdminService`)؛ بعد از تصمیم ادعا آزاد می‌شود | C-T22 | ✅ | `AdAdminService::approve/reject` |
+| C §۱۰.۱/§۸.۲ (C-T24) | رد بدون دلیل عمومی رد می‌شود (validation)؛ دلیل عمومی در `reject_reason_public`، داخلی فقط در DB؛ صفحهٔ کاربر (پیش‌نمایش) دلیل عمومی را نشان می‌دهد و دلیل داخلی هرگز | C-T24 | ✅ | `AdAdminService::reject`، `preview.blade.php` |
+| C-T12 | نقش observer (فقط `ads.view/view_private`): فهرست و جزئیات آگهی را می‌بیند؛ صف بررسی و همهٔ عمل‌های تغییردهنده (approve/reject/suspend/edit) ۴۰۳؛ هیچ تغییری نمی‌ماند | C-T12 | ✅ | `AdminAdModerationTest` |
+| C §۸.۳ (C-T18) | متن آگهی حاوی `<script>` در صفحهٔ ادمین escape می‌شود و اجرا نمی‌شود | C-T18 | ✅ | نماهای `admin/ads/*` (خروجی استاندارد `{{ }}`) |
+| C §۱۰.۲ (C-T23) | معماری: کد ماژول C هیچ‌گاه مستقیم آگهی را update نمی‌کند — نوشتن فقط از `AdAdminService` (تست معماری اضافه شد) و خواندن از `AdAdminQuery` (بدون import مدل Ads در ماژول Admin) | C-T23 | ✅ | `ArchitectureTest`، `AdAdminService`، `AdAdminQuery` |
+| C §۱۰.۲ ویرایش ادمین | فیلدهای آزاد با `ads.edit` + دلیل کوتاه اجباری؛ row_version کهنه رد؛ اعتبارسنجی کامل E §۷ دور زده نمی‌شود (فرم ادمین روی مقادیر فعلی ردیف اعمال می‌شود)؛ revision نوع `admin_edit` + لاگ `ad.edited` (meta: fields + reason)؛ فیلدهای قفل (برند/مدل/سال/وضعیت صفر) فقط با مجوز ★ `ads.edit_locked` (مالک) — تلاشِ مدیر بدون مجوز بی‌اثر | — | ✅ | `AdAdminService::edit`، `admin/ads/edit.blade.php` |
+| C §۱۰.۲ (T10/T11) | تعلیق با دلیل عمومی+داخلی → anchor ثبت و رویداد visibility؛ رفع تعلیق → فعال با `expires_at` حفظ‌شده | — | ✅ | `AdAdminService::suspend/unsuspend` |
+| C-T31 | نقشهٔ مسیرهای ادمین (gate scan) با ۱۰ مسیر جدید آگهی به‌روز شد؛ همه زیر `admin.permission` مناسب (ads.view/review/edit/suspend) | C-T31 | ✅ | `routes/admin.php`، `AdminRolesTest` |
 
 ## اسلایس S7 (ماژول آگهی — انقضا، تمدید، نردبان، تاریخچه: US-E-11/E-12/E-13/E-16/E-21)
 

@@ -1,6 +1,8 @@
 <?php
 
 use App\Modules\Admin\Http\Controllers\AdminAccountController;
+use App\Modules\Admin\Http\Controllers\AdminAdController;
+use App\Modules\Admin\Http\Controllers\AdminAdReviewController;
 use App\Modules\Admin\Http\Controllers\AdminAuditController;
 use App\Modules\Admin\Http\Controllers\AdminAuthController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
@@ -70,5 +72,20 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::post('/users/{publicId}/unsuspend', [AdminUserController::class, 'unsuspend'])->name('admin.users.unsuspend')->middleware('admin.permission:users.suspend');
         Route::post('/users/{publicId}/ban', [AdminUserController::class, 'ban'])->name('admin.users.ban')->middleware('admin.permission:users.ban');
         Route::post('/users/{publicId}/type', [AdminUserController::class, 'changeType'])->name('admin.users.type')->middleware('admin.permission:users.change_type');
+
+        // C §10.1 (C1) + §10.2 (C2): the ad review queue and the ad list —
+        // /ads/review BEFORE /ads/{ad}; writes go ONLY through AdAdminService
+        Route::get('/ads/review', [AdminAdReviewController::class, 'index'])->name('admin.ads.review')->middleware('admin.permission:ads.review');
+        Route::get('/ads/review/{ad}', [AdminAdReviewController::class, 'show'])->name('admin.ads.review.show')->middleware('admin.permission:ads.review');
+        Route::post('/ads/review/{ad}/approve', [AdminAdReviewController::class, 'approve'])->name('admin.ads.review.approve')->middleware('admin.permission:ads.review');
+        Route::post('/ads/review/{ad}/reject', [AdminAdReviewController::class, 'reject'])->name('admin.ads.review.reject')->middleware('admin.permission:ads.review');
+        Route::post('/ads/review/{ad}/release', [AdminAdReviewController::class, 'release'])->name('admin.ads.review.release')->middleware('admin.permission:ads.review');
+
+        Route::get('/ads', [AdminAdController::class, 'index'])->name('admin.ads')->middleware('admin.permission:ads.view');
+        Route::get('/ads/{ad}', [AdminAdController::class, 'show'])->name('admin.ads.show')->middleware('admin.permission:ads.view');
+        Route::get('/ads/{ad}/edit', [AdminAdController::class, 'edit'])->name('admin.ads.edit')->middleware('admin.permission:ads.edit');
+        Route::put('/ads/{ad}', [AdminAdController::class, 'update'])->name('admin.ads.update')->middleware('admin.permission:ads.edit');
+        Route::post('/ads/{ad}/suspend', [AdminAdController::class, 'suspend'])->name('admin.ads.suspend')->middleware('admin.permission:ads.suspend');
+        Route::post('/ads/{ad}/unsuspend', [AdminAdController::class, 'unsuspend'])->name('admin.ads.unsuspend')->middleware('admin.permission:ads.suspend');
     });
 });

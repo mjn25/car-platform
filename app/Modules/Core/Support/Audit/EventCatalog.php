@@ -28,7 +28,7 @@ final class EventCatalog
         'ad.created' => ['critical' => false, 'meta' => []],
         'ad.submitted' => ['critical' => false, 'meta' => ['decision']],
         'ad.status_changed' => ['critical' => true, 'meta' => ['from', 'to', 'reason', 'rule']],
-        'ad.edited' => ['critical' => false, 'meta' => ['fields']],
+        'ad.edited' => ['critical' => false, 'meta' => ['fields', 'reason']],
         'ad.bumped' => ['critical' => false, 'meta' => []],
         'ad.renewed' => ['critical' => false, 'meta' => []],
         'ad.image_added' => ['critical' => false, 'meta' => ['image_id']],

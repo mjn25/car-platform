@@ -42,6 +42,13 @@
         {{-- E §9 (S5): the pictures — manageable only while the ad is draft/rejected/active --}}
         @include('panel.ads._images')
 
+        {{-- E §8.1: the rejected ad carries the PUBLIC reason (never the internal one) --}}
+        @if ($ad->status === \App\Modules\Ads\Models\Ad::STATUS_REJECTED && $ad->reject_reason_public)
+            <section>
+                <p>{{ $ad->reject_reason_public }}</p>
+            </section>
+        @endif
+
         {{-- E §8.2/§8.3 (S7): renew the EXPIRED ad (T7) and bump the ACTIVE
              one — the documented button home is the J list row; until that
              list exists the preview page hosts them --}}
