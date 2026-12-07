@@ -62,6 +62,8 @@ final class EventCatalog
         'subscription.started' => ['critical' => false, 'meta' => ['subscription_id', 'plan_code']],
         'subscription.ended' => ['critical' => false, 'meta' => ['subscription_id', 'reason']],
         'refund.marked' => ['critical' => true, 'meta' => ['order_id', 'reason']],
+        // N §8: phone-reveal abuse — NO raw phone, NO raw IP in meta
+        'phone_reveal.blocked' => ['critical' => false, 'meta' => ['ad_id', 'reason']],
     ];
 
     /** Banned meta keys (A §5.5). */

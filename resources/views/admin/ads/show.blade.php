@@ -46,6 +46,16 @@
                 <li>{{ $row->from_status ?? '—' }} → {{ $row->to_status }} ({{ $row->actor_type }})</li>
             @endforeach
         </ul>
+
+        @if (isset($stats))
+            {{-- N §7 (N-T26): the read-only stats block for ads.view holders --}}
+            <h2>آمار (تقریبی)</h2>
+            <table>
+                <tr><th>نمایش در نتایج</th><td>{{ $stats['impressions'] }}</td></tr>
+                <tr><th>بازدید آگهی</th><td>{{ $stats['views'] }}</td></tr>
+                <tr><th>مشاهده شماره</th><td>{{ $stats['phone_reveals'] }}</td></tr>
+            </table>
+        @endif
     </main>
 </body>
 </html>

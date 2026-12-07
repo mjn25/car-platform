@@ -91,6 +91,16 @@ final class SettingRegistry
         'pin.max_per_list' => ['type' => 'int', 'default' => 3, 'min' => 1, 'max' => 20, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
         'features.sms_notify_enabled' => ['type' => 'bool', 'default' => false, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
         'features.auto_bump_hour' => ['type' => 'int', 'default' => 8, 'min' => 0, 'max' => 23, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+
+        // ---- Ad stats (N §8) ----
+        'stats.enabled' => ['type' => 'bool', 'default' => true, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
+        'stats.dedupe_minutes' => ['type' => 'int', 'default' => 30, 'min' => 5, 'max' => 1440, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
+        'stats.dedupe_retention_hours' => ['type' => 'int', 'default' => 48, 'min' => 24, 'max' => 168, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
+        'stats.phone_reveal.max_per_visitor_per_hour' => ['type' => 'int', 'default' => 20, 'min' => 1, 'max' => 200, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
+        'stats.phone_reveal.max_per_ip_per_day' => ['type' => 'int', 'default' => 100, 'min' => 10, 'max' => 2000, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
+        'stats.phone_reveal.max_distinct_ads_per_hour' => ['type' => 'int', 'default' => 15, 'min' => 3, 'max' => 100, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
+        'stats.beacon.max_per_hour' => ['type' => 'int', 'default' => 120, 'min' => 30, 'max' => 1000, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
+        'stats.bot_user_agents' => ['type' => 'json', 'default' => ['bot', 'crawl', 'spider', 'curl', 'wget', 'python', 'headless', 'httpclient', 'java/', 'go-http'], 'min' => null, 'max' => null, 'enum' => null, 'group' => 'stats', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.package' => ['type' => 'int', 'default' => 0, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.verified' => ['type' => 'int', 'default' => 100, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.freshness_halflife_hours' => ['type' => 'int', 'default' => 72, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],

@@ -57,6 +57,9 @@ return Application::configure(basePath: dirname(__DIR__))
             SecurityHeaders::class,
             NoIndexForPrivate::class,
         ]);
+        $middleware->validateCsrfTokens(except: [
+            'e', // N §12: the counting beacon — same-origin + throttle + shape checks guard it
+        ]);
         $middleware->alias([
             'terms.accepted' => EnsureTermsAccepted::class,
             'user.active' => EnsureUserActive::class,

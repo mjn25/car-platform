@@ -75,9 +75,42 @@
         <h2>توضیحات</h2>
         <p>{{ $ad['description'] }}</p>
         <p>فروشنده: {{ $ad['seller']['display_name'] }} — شماره تماس پس از کلیک روی «مشاهده شماره» نمایش داده می‌شود.</p>
+        <p><button id="phone-btn" type="button">نمایش شماره تماس</button> <strong id="phone-out"></strong></p>
         <p>انتشار: {{ $ad['first_published_at'] ? \Illuminate\Support\Carbon::parse($ad['first_published_at'])->setTimezone('Asia/Tehran')->format('Y-m-d') : '—' }}</p>
     </div>
     <p><a href="{{ url('/ads') }}">بازگشت به فهرست آگهی‌ها</a></p>
 </main>
+{{-- N §5.1/§6.2: the view beacon + the phone reveal (the number lives ONLY behind this endpoint) --}}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<script>
+window.addEventListener('load', function () {
+    fetch('{{ url('/e') }}', {
+        method: 'POST',
+        keepalive: true,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({t: 'view', ids: [{{ (int) $ad['id'] }}]})
+    });
+    var btn = document.getElementById('phone-btn');
+    if (btn) {
+        btn.addEventListener('click', function () {
+            fetch('{{ url('/ads/'.$ad['id'].'/phone') }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                }
+            }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+              .then(function (data) {
+                  document.getElementById('phone-out').textContent = data.phone;
+              })
+              .catch(function (s) {
+                  document.getElementById('phone-out').textContent = s === 429
+                      ? 'تعداد درخواست‌ها زیاد است؛ بعداً دوباره تلاش کنید.'
+                      : 'در دسترس نیست.';
+              });
+        });
+    }
+});
+</script>
 </body>
 </html>

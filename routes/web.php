@@ -9,7 +9,19 @@ use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use App\Modules\Identity\Http\Controllers\SessionController;
 use App\Modules\PublicSite\Http\Controllers\PublicAdController;
+use App\Modules\Stats\Http\Controllers\AdStatsController;
+use App\Modules\Stats\Http\Controllers\BeaconController;
+use App\Modules\Stats\Http\Controllers\PhoneRevealController;
 use Illuminate\Support\Facades\Route;
+
+// N §12 — the counting beacon: no session usage, CSRF-exempt (same-origin +
+// shape + throttle guards), a silent 204, noindex/no-store
+Route::post('/e', BeaconController::class)->middleware('throttle:stats-beacon')->name('stats.beacon');
+
+// N §12 — the phone reveal: CSRF-protected, hard-throttled, the ceilings
+// and the scrape block live in the controller
+Route::post('/ads/{ad}/phone', PhoneRevealController::class)
+    ->middleware('throttle:phone-reveal')->name('ads.phone');
 
 // public landing; held users are diverted by the terms.accepted middleware
 Route::get('/', function () {
@@ -82,6 +94,7 @@ Route::middleware(['auth', 'terms.accepted', 'user.active'])->prefix('panel')->n
     Route::get('/ads/{ad}/edit', [PanelAdController::class, 'edit'])->name('ads.edit');
     Route::put('/ads/{ad}', [PanelAdController::class, 'update'])->name('ads.update');
     Route::get('/ads/{ad}', [PanelAdController::class, 'preview'])->name('ads.preview');
+    Route::get('/ads/{ad}/stats', [AdStatsController::class, 'forAd'])->name('ads.stats');
 
     // E §9/§13.1 (slice S5): the pictures of the ad. The upload is throttled
     // per owner (30 an hour, SEC-T45); the other two change what is there.
@@ -141,8 +154,10 @@ Route::middleware(['auth', 'terms.accepted', 'user.active', 'panel.scope'])
         Route::get('/ads/create', [ShowroomController::class, 'create'])->name('ads.create');
         Route::post('/ads/bulk/{action}', [ShowroomAdsController::class, 'bulk'])
             ->whereIn('action', ['bump', 'renew', 'mark-sold', 'delete'])->name('ads.bulk');
-        Route::get('/stats', [ShowroomController::class, 'stats'])->name('stats');
+        Route::get('/stats', [AdStatsController::class, 'showroom'])->name('stats');
         Route::post('/plans/{plan}/subscribe', [ShowroomController::class, 'subscribe'])->name('plans.subscribe')->middleware('throttle:20,1');
+        Route::get('/ads/{ad}/stats', [AdStatsController::class, 'forAd'])->name('ads.stats');
+        Route::get('/stats/export', [AdStatsController::class, 'csv'])->name('stats.export');
         Route::get('/plans', [ShowroomController::class, 'plans'])->name('plans');
         Route::get('/orders', [ShowroomController::class, 'orders'])->name('orders');
         Route::get('/profile', [ShowroomController::class, 'profile'])->name('profile');

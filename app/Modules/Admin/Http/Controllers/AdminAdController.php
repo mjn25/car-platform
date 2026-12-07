@@ -6,6 +6,7 @@ use App\Modules\Admin\Models\Admin;
 use App\Modules\Ads\Support\AdAdminQuery;
 use App\Modules\Ads\Support\AdAdminService;
 use App\Modules\Ads\Support\AdValidationException;
+use App\Modules\Core\Contracts\AdStatsDirectory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
@@ -44,6 +45,11 @@ final class AdminAdController extends Controller
             'canEdit' => $this->admin($request)->can('ads.edit'),
             'canEditLocked' => $this->admin($request)->can('ads.edit_locked'),
             'canSuspend' => $this->admin($request)->can('ads.suspend'),
+            // N §7 (N-T26): the read-only counters for ads.view holders, reached
+            // ONLY through the Core contract (never N's tables directly)
+            'stats' => $this->admin($request)->can('ads.view')
+                ? app(AdStatsDirectory::class)->countersForAd((int) $ad)
+                : null,
         ]);
     }
 

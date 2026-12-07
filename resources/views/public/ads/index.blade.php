@@ -49,5 +49,18 @@
     </div>
     <div style="margin-top:1.5rem">{{ $ads->links() }}</div>
 </main>
+{{-- N §5.1: the impressions beacon — one request per page load, after load --}}
+<script>
+window.addEventListener('load', function () {
+    var ids = {{ collect($ads->getCollection()->pluck('id'))->take(30)->values()->toJson() }};
+    if (ids.length === 0) return;
+    fetch('{{ url('/e') }}', {
+        method: 'POST',
+        keepalive: true,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({t: 'imp', ids: ids})
+    });
+});
+</script>
 </body>
 </html>
