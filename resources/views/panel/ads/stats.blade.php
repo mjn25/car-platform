@@ -9,32 +9,39 @@
 <body>
 <main>
     <h1>آمار آگهی: {{ $ad->title }}</h1>
-    <p class="tabs">
-        <a class="{{ $period === 7 ? 'on' : '' }}" href="?period=7">۷ روز اخیر</a>
-        <a class="{{ $period === 30 ? 'on' : '' }}" href="?period=30">۳۰ روز اخیر</a>
-    </p>
-    <div class="cards">
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $totals['impressions']) }}</strong>نمایش در نتایج</div>
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $totals['views']) }}</strong>بازدید آگهی</div>
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $totals['phone_reveals']) }}</strong>مشاهده شماره</div>
-        <div class="card"><strong>{{ $ctr === null ? '—' : \App\Modules\Core\Support\Numbers\FaDigits::plain((string) $ctr) }}</strong>نرخ کلیک</div>
-        <div class="card"><strong>{{ $callRate === null ? '—' : \App\Modules\Core\Support\Numbers\FaDigits::plain((string) $callRate) }}</strong>نرخ تماس</div>
-    </div>
-    <div class="chart">
-        <div class="bars">
-            @foreach ($series as $day)
-                @php($h = max(2, (int) round(($day['views'] / max(1, max(array_column($series, 'views'))) * 118))))
-                <div style="height:{{ $h }}px" title="{{ $day['date'] }} — {{ $day['views'] }} بازدید"></div>
-            @endforeach
+    @if ($noStatsYet)
+        {{-- US-N-01: an ad that was never published has no stats yet --}}
+        <p class="note">{{ __('stats.no_stats_yet') }}</p>
+    @else
+        <p class="tabs">
+            <a class="{{ $period === 'today' ? 'on' : '' }}" href="?period=today">{{ __('stats.period_today') }}</a>
+            <a class="{{ $period === '7' ? 'on' : '' }}" href="?period=7">{{ __('stats.period_7') }}</a>
+            <a class="{{ $period === '30' ? 'on' : '' }}" href="?period=30">{{ __('stats.period_30') }}</a>
+            <a class="{{ $period === 'all' ? 'on' : '' }}" href="?period=all">{{ __('stats.period_all') }}</a>
+        </p>
+        <div class="cards">
+            <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $totals['impressions']) }}</strong>{{ __('stats.card_impressions') }}</div>
+            <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $totals['views']) }}</strong>{{ __('stats.card_views') }}</div>
+            <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $totals['phone_reveals']) }}</strong>{{ __('stats.card_phone') }}</div>
+            <div class="card"><strong>{{ $ctr === null ? '—' : \App\Modules\Core\Support\Numbers\FaDigits::plain((string) $ctr) }}</strong>{{ __('stats.ctr') }}</div>
+            <div class="card"><strong>{{ $callRate === null ? '—' : \App\Modules\Core\Support\Numbers\FaDigits::plain((string) $callRate) }}</strong>{{ __('stats.call_rate') }}</div>
         </div>
-        <p class="note">سری نخست: بازدید روزانه — {{ \App\Modules\Core\Support\TehranClock::toJalali(now('Asia/Tehran')->subDays($period - 1)) }} تا {{ \App\Modules\Core\Support\TehranClock::toJalali(now('Asia/Tehran')) }}</p>
-    </div>
-    <p class="note">آمار تقریبی است.
+        <div class="chart">
+            <div class="bars">
+                @foreach ($series as $day)
+                    @php($h = max(2, (int) round(($day['views'] / max(1, max(array_column($series, 'views'))) * 118))))
+                    <div style="height:{{ $h }}px" title="{{ $day['date'] }} — {{ $day['views'] }} بازدید"></div>
+                @endforeach
+            </div>
+            <p class="note">{{ __('stats.chart_note', ['from' => \App\Modules\Core\Support\TehranClock::toJalali(now('Asia/Tehran')->subDays(count($series) - 1)), 'to' => \App\Modules\Core\Support\TehranClock::toJalali(now('Asia/Tehran'))]) }}</p>
+        </div>
+    @endif
+    <p class="note">{{ __('stats.stats_approximate') }}
         @if ($lastUpdate !== null)
-            به‌روزرسانی: {{ $lastUpdate }}
+            {{ __('stats.stats_last_update', ['time' => $lastUpdate]) }}
         @endif
     </p>
-    <p><a href="{{ url(auth()->user()->type === 'personal' ? '/panel/ads' : '/showroom/ads') }}">بازگشت به آگهی‌های من</a></p>
+    <p><a href="{{ url(auth()->user()->type === 'personal' ? '/panel/ads' : '/showroom/ads') }}">{{ __('stats.back_to_my_ads') }}</a></p>
 </main>
 </body>
 </html>

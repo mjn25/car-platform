@@ -75,7 +75,7 @@
         <h2>توضیحات</h2>
         <p>{{ $ad['description'] }}</p>
         <p>فروشنده: {{ $ad['seller']['display_name'] }} — شماره تماس پس از کلیک روی «مشاهده شماره» نمایش داده می‌شود.</p>
-        <p><button id="phone-btn" type="button">نمایش شماره تماس</button> <strong id="phone-out"></strong></p>
+        <p><button id="phone-btn" type="button">{{ __('stats.show_phone') }}</button> <strong id="phone-out"></strong></p>
         <p>انتشار: {{ $ad['first_published_at'] ? \Illuminate\Support\Carbon::parse($ad['first_published_at'])->setTimezone('Asia/Tehran')->format('Y-m-d') : '—' }}</p>
     </div>
     <p><a href="{{ url('/ads') }}">بازگشت به فهرست آگهی‌ها</a></p>
@@ -105,8 +105,8 @@ window.addEventListener('load', function () {
               })
               .catch(function (s) {
                   document.getElementById('phone-out').textContent = s === 429
-                      ? 'تعداد درخواست‌ها زیاد است؛ بعداً دوباره تلاش کنید.'
-                      : 'در دسترس نیست.';
+                      ? {{ Js::from(__('stats.phone_limited')) }}
+                      : {{ Js::from(__('stats.phone_unavailable')) }};
               });
         });
     }

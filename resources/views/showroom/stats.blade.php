@@ -8,19 +8,19 @@
 </head>
 <body>
 <main>
-    <h1>آمار آگهی‌ها</h1>
+    <h1>{{ __('stats.showroom_title') }}</h1>
     <div class="cards">
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days7['impressions']) }}</strong>نمایش (۷ روز)</div>
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days7['views']) }}</strong>بازدید (۷ روز)</div>
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days7['phone_reveals']) }}</strong>مشاهده شماره (۷ روز)</div>
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days30['impressions']) }}</strong>نمایش (۳۰ روز)</div>
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days30['views']) }}</strong>بازدید (۳۰ روز)</div>
-        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days30['phone_reveals']) }}</strong>مشاهده شماره (۳۰ روز)</div>
+        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days7['impressions']) }}</strong>{{ __('stats.card_impressions') }} (۷ روز)</div>
+        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days7['views']) }}</strong>{{ __('stats.card_views') }} (۷ روز)</div>
+        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days7['phone_reveals']) }}</strong>{{ __('stats.card_phone') }} (۷ روز)</div>
+        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days30['impressions']) }}</strong>{{ __('stats.card_impressions') }} (۳۰ روز)</div>
+        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days30['views']) }}</strong>{{ __('stats.card_views') }} (۳۰ روز)</div>
+        <div class="card"><strong>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $days30['phone_reveals']) }}</strong>{{ __('stats.card_phone') }} (۳۰ روز)</div>
     </div>
-    <p><a class="btn" href="{{ route('showroom.stats.export') }}">خروجی CSV (۳۰ روز اخیر)</a></p>
+    <p><a class="btn" href="{{ route('showroom.stats.export') }}">{{ __('stats.csv_export') }}</a></p>
     @if (count($top) > 0)
         <table>
-            <tr><th>آگهی</th><th>روز</th><th>نمایش</th><th>بازدید</th><th>مشاهده شماره</th></tr>
+            <tr><th>آگهی</th><th>{{ __('stats.day') }}</th><th>{{ __('stats.card_impressions') }}</th><th>{{ __('stats.card_views') }}</th><th>{{ __('stats.card_phone') }}</th></tr>
             @foreach ($top as $row)
                 <tr>
                     <td>{{ $row[1] }}</td>
@@ -32,9 +32,9 @@
             @endforeach
         </table>
     @else
-        <p class="note">هنوز داده‌ای برای آگهی‌های فعال ثبت نشده است.</p>
+        <p class="note">{{ __('stats.empty_data') }}</p>
     @endif
-    <p class="note">آمار تقریبی است — تنها آگهی‌های خودتان شمرده می‌شوند.</p>
+    <p class="note">{{ __('stats.showroom_note') }}</p>
 </main>
 </body>
 </html>

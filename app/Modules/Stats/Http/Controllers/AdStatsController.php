@@ -28,18 +28,33 @@ final class AdStatsController extends Controller
             abort(404); // N-T24: existence is not disclosed
         }
 
-        $period = (int) $request->query('period', 7);
-        if (! in_array($period, [7, 30], true)) {
-            $period = 7; // the doc's default
+        // US-N-01: the period switch — today, 7 days, 30 days, since publication;
+        // everything is a TEHRAN calendar day
+        $period = (string) $request->query('period', '7');
+        if (! in_array($period, ['today', '7', '30', 'all'], true)) {
+            $period = '7'; // the doc's default
         }
-        $from = now('Asia/Tehran')->subDays($period - 1)->toDateString();
+        $today = now('Asia/Tehran');
+        $days = match ($period) {
+            'today' => 1,
+            'all' => max(1, min(90, (int) $today->diffInDays($ad->first_published_at ?? $today) + 1)),
+            default => (int) $period,
+        };
+        $from = $period === 'all' && $ad->first_published_at !== null
+            ? max(Carbon::parse($ad->first_published_at)->setTimezone('Asia/Tehran')->toDateString(), $today->copy()->subDays(89)->toDateString())
+            : $today->copy()->subDays($days - 1)->toDateString();
         $totals = AdStatsQuery::forAd((int) $ad->id, $from);
+
+        // US-N-01: an ad that was never published has no stats yet
+        $noStatsYet = in_array((string) $ad->status, ['draft', 'pending_review', 'rejected'], true)
+            && $totals['impressions'] === 0 && $totals['views'] === 0 && $totals['phone_reveals'] === 0;
 
         return view('panel.ads.stats', [
             'ad' => $ad,
             'totals' => $totals,
-            'series' => AdStatsQuery::dailySeries((int) $ad->id, $period),
+            'series' => AdStatsQuery::dailySeries((int) $ad->id, $days),
             'period' => $period,
+            'noStatsYet' => $noStatsYet,
             'ctr' => self::rate($totals['views'], $totals['impressions']),
             'callRate' => self::rate($totals['phone_reveals'], $totals['views']),
             'lastUpdate' => $totals['updated_at'] !== null

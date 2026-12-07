@@ -25,7 +25,9 @@ final class TermsSeeder extends Seeder
             TermsService::seedInitialVersion(
                 $type,
                 $type === TermsDocument::TYPE_TERMS ? 'شرایط استفاده (نسخه راهنما ۰٫۱)' : 'سیاست حریم خصوصی (نسخه راهنما ۰٫۱)',
-                self::PLACEHOLDER_TEXT
+                $type === TermsDocument::TYPE_PRIVACY
+                    ? self::PLACEHOLDER_TEXT.' آمار بازدید آگهی‌ها به‌صورت ناشناس و بدون کوکی ردیابی و بدون ذخیرهٔ آی‌پی شمرده می‌شود.'
+                    : self::PLACEHOLDER_TEXT
             );
         }
     }

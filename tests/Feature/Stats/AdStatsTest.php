@@ -426,6 +426,54 @@ final class AdStatsTest extends AdImageTestCase
         $this->assertStringContainsString('بازدید آگهی', $page->getContent());
         $this->assertStringContainsString('مشاهده شماره', $page->getContent());
         $this->assertStringContainsString('آمار تقریبی است', $page->getContent());
+        // US-N-01: the four period options
+        foreach (['period=today', 'period=7', 'period=30', 'period=all'] as $option) {
+            $this->assertStringContainsString($option, $page->getContent());
+        }
+    }
+
+    #[Test]
+    public function n_t23b_the_today_and_since_publication_periods_render(): void
+    {
+        $ad = $this->activeAd();
+        DB::table('ads')->where('id', $ad->id)->update(['price' => 450000633]);
+        $this->logoutUser();
+        $this->beacon('imp', [$ad->id]);
+        $this->actingAs($this->user);
+
+        $today = $this->get('/panel/ads/'.$ad->id.'/stats?period=today');
+        $today->assertOk();
+        $this->assertStringContainsString('نمایش در نتایج', $today->getContent());
+        $all = $this->get('/panel/ads/'.$ad->id.'/stats?period=all');
+        $all->assertOk();
+        $this->assertStringContainsString('از زمان انتشار', $all->getContent());
+        $invalid = $this->get('/panel/ads/'.$ad->id.'/stats?period=bogus');
+        $invalid->assertOk(); // falls back to the 7-day default
+    }
+
+    #[Test]
+    public function n_t23c_a_never_published_ad_says_it_has_no_stats_yet(): void
+    {
+        $ad = $this->draftAd($this->user);
+        $this->actingAs($this->user);
+
+        $page = $this->get('/panel/ads/'.$ad->id.'/stats');
+        $page->assertOk();
+        $this->assertStringContainsString('هنوز منتشر نشده است', $page->getContent());
+    }
+
+    #[Test]
+    public function n_t07b_the_privacy_policy_discloses_anonymous_counting(): void
+    {
+        // US-N-07: the privacy policy carries the explicit anonymous-counting sentence.
+        // The identity fixtures pre-seed their own guide version, so a fresh-install
+        // run of the seeder is reproduced here: clear the privacy rows first.
+        DB::table('terms_acceptances')->whereIn('terms_document_id', fn ($q) => $q->select('id')->from('terms_documents')->where('type', 'privacy'))->delete();
+        DB::table('terms_documents')->where('type', 'privacy')->delete();
+        $this->artisan('db:seed', ['--class' => 'TermsSeeder'])->assertExitCode(0);
+        $body = (string) DB::table('terms_documents')->where('type', 'privacy')->latest('id')->value('body');
+        $this->assertStringContainsString('ناشناس', $body);
+        $this->assertStringContainsString('بدون کوکی', $body);
     }
 
     #[Test]
