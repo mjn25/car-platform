@@ -2,6 +2,7 @@
 
 namespace App\Modules\Packages\Console;
 
+use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Core\Support\TehranClock;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,14 @@ final class AutoBumpCommand extends Command
     public function handle(): int
     {
         $now = TehranClock::now()->utc();
+        // the doc runs it daily at features.auto_bump_hour (Tehran); the
+        // schedule fires daily, this guard pins the hour (idempotent anyway)
+        $hour = (int) Settings::get('features.auto_bump_hour');
+        if ((int) $now->setTimezone('Asia/Tehran')->format('G') !== $hour) {
+            $this->info('not the auto-bump hour yet');
+
+            return self::SUCCESS;
+        }
         $dayStart = $now->copy()->setTimezone('Asia/Tehran')->startOfDay()->setTimezone('UTC');
 
         $bumped = 0;

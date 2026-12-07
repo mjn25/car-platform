@@ -280,6 +280,8 @@ final class PackagePaymentsTest extends AdImageTestCase
         $authority = $this->payForAd((object) ['id' => $ad->id, 'brand_id' => $ad->brand_id], 'plus'); // auto_bump on plus
         app(VerifyService::class)->handleCallback('fake', $authority);
         $balanceBefore = CreditService::balance((int) $this->user->id);
+        // the command only fires at features.auto_bump_hour (Tehran) — pin it to now
+        $this->forceSetting('features.auto_bump_hour', (int) now('Asia/Tehran')->format('G'));
 
         $this->artisan('ads:auto-bump')->assertExitCode(0);
         $this->artisan('ads:auto-bump')->assertExitCode(0); // the same day again
