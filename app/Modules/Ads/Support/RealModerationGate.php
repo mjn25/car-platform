@@ -11,6 +11,7 @@ use App\Modules\Ads\Models\Ad;
 use App\Modules\Core\Support\Normalizer;
 use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Core\Support\TehranClock;
+use App\Modules\Packages\Contracts\LimitResolver;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -60,29 +61,31 @@ final class RealModerationGate implements ModerationGate
 
     public function checkLimits(object $user, ?object $ad, string $action): LimitResult
     {
-        $maxActive = max(1, (int) Settings::get('ads.max_active_per_user'));
-        if ($this->counter->activeCount($user) >= $maxActive) {
-            return LimitResult::exceeded(__('ads.limits.max_active', ['n' => $maxActive]));
+        // M §7.1: the ceilings ride the user's plan through LimitResolver —
+        // F never reads M's tables. Personal users resolve to the global
+        // settings inside the resolver, so their behaviour is unchanged.
+        $limits = app(LimitResolver::class)->forUser($user);
+
+        if ($this->counter->activeCount($user) >= $limits->maxActiveAds) {
+            return LimitResult::exceeded(__('ads.limits.max_active', ['n' => $limits->maxActiveAds]));
         }
 
         if ($action === 'submit' && $ad !== null) {
-            $sameModel = max(1, (int) Settings::get('ads.max_active_same_model'));
             $sameCount = DB::table('ads')
                 ->where('user_id', (int) $user->id)
                 ->where('model_id', (int) $ad->model_id)
                 ->where('status', Ad::STATUS_ACTIVE)
                 ->whereNull('deleted_at')
                 ->count();
-            if ($sameCount >= $sameModel) {
-                return LimitResult::exceeded(__('ads.limits.same_model', ['n' => $sameModel]));
+            if ($sameCount >= $limits->maxSimilarSameModelYear) {
+                return LimitResult::exceeded(__('ads.limits.same_model', ['n' => $limits->maxSimilarSameModelYear]));
             }
 
-            $perDay = max(1, (int) Settings::get('ads.submits_per_day'));
             $since = TehranClock::now()->startOfDay()->setTimezone('UTC');
-            if ($this->counter->submittedSince($user, $since) >= $perDay) {
+            if ($this->counter->submittedSince($user, $since) >= $limits->maxSubmitPerDay) {
                 $retryAt = TehranClock::now()->addDay()->startOfDay()->setTimezone('UTC');
 
-                return LimitResult::exceeded(__('ads.limits.submits_per_day', ['n' => $perDay]), $retryAt);
+                return LimitResult::exceeded(__('ads.limits.submits_per_day', ['n' => $limits->maxSubmitPerDay]), $retryAt);
             }
         }
 

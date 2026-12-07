@@ -152,7 +152,9 @@ final class ShowroomPanelTest extends AdImageTestCase
     public function j_t18_the_free_phase_shows_only_the_trial_plan_and_no_orders(): void
     {
         $plans = $this->get('/showroom/plans')->assertOk()->getContent();
-        $this->assertStringContainsString('showroom_trial', $plans);
+        // S13: the plans page now lists the REAL catalog — the trial by its
+        // readable name (the old stub view showed the code)
+        $this->assertStringContainsString('اشتراک آزمایشی نمایشگاه', $plans);
         $this->assertStringContainsString('فعال', $plans);
         $this->assertStringContainsString('به‌زودی', $plans);
         $this->assertStringNotContainsString('type=\"submit\"', $plans); // no purchase button in the free phase

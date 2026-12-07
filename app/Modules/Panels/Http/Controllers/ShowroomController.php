@@ -7,6 +7,10 @@ use App\Modules\Ads\Support\AdHistoryQuery;
 use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Core\Support\TehranClock;
 use App\Modules\Identity\Support\UserMessageService;
+use App\Modules\Packages\Contracts\LimitResolver;
+use App\Modules\Packages\Support\PlanCatalog;
+use App\Modules\Packages\Support\SubscriptionQueryService;
+use App\Modules\Packages\Support\SubscriptionService;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,7 +32,10 @@ final class ShowroomController extends Controller
             ->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status')->all());
 
         $active = $counts['active'];
-        $ceiling = max(1, (int) Settings::get('showroom.trial_max_active'));
+        // M §7.1: the ceiling rides the user's plan (trial by default) through LimitResolver
+        app(SubscriptionService::class)->ensureTrial($user);
+        $limits = app(LimitResolver::class)->forUser($user);
+        $ceiling = $limits->maxActiveAds;
         $warningDays = max(1, (int) Settings::get('showroom.expiry_warning_days'));
 
         $expiringSoon = DB::table('ads')->where('user_id', (int) $user->id)
@@ -69,10 +76,17 @@ final class ShowroomController extends Controller
         return view('showroom.stats'); // module N will fill this page
     }
 
-    public function plans(): ViewContract
+    public function plans(Request $request): ViewContract
     {
+        $user = $request->user();
+        app(SubscriptionService::class)->ensureTrial($user);
+        $current = app(SubscriptionQueryService::class)->current($user);
+
         return view('showroom.plans', [
             'paymentsEnabled' => (bool) Settings::get('payments.enabled'),
+            'plans' => PlanCatalog::subscriptionPlans(),
+            'features' => collect($current !== null ? PlanCatalog::features((int) $current->plan_id) : []),
+            'currentPlanId' => $current !== null ? (int) $current->plan_id : null,
         ]);
     }
 

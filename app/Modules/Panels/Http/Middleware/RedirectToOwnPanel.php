@@ -19,6 +19,9 @@ final class RedirectToOwnPanel
 {
     private const PANEL_PAGES = ['panel' => 'showroom', 'panel/ads' => 'showroom/ads', 'panel/messages' => 'showroom/messages', 'panel/orders' => 'showroom/orders'];
 
+    /** J §2/M §8: personal equivalents of the showroom-only pages [ASSUMPTION: plans → orders]. */
+    private const PERSONAL_PAGES = ['showroom/plans' => 'panel/orders'];
+
     public function handle(Request $request, Closure $next): Response
     {
         $user = $request->user();
@@ -30,7 +33,7 @@ final class RedirectToOwnPanel
                 return redirect()->to($this->withQuery(self::PANEL_PAGES[$path], $request));
             }
             if (! $isBusiness && ($path === 'showroom' || str_starts_with($path, 'showroom/'))) {
-                $target = 'panel'.substr($path, 8); // strip 'showroom'
+                $target = self::PERSONAL_PAGES[$path] ?? 'panel'.substr($path, 8); // strip 'showroom'
 
                 return redirect()->to($this->withQuery($target, $request));
             }
