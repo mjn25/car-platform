@@ -334,6 +334,14 @@ final class AdService
      * The quotas count the TEHRAN calendar day (E-T38) under the ad row
      * lock; a bump NEVER touches expires_at.
      */
+    /** The owner-scoped lookup the panels and bulk actions must go through. */
+    public static function findOwned(int $adId, int $userId): ?Ad
+    {
+        return Ad::query()->withTrashed()
+            ->where('user_id', $userId)
+            ->find($adId);
+    }
+
     public static function bump(Ad $ad, int $userId): Ad
     {
         if ((int) $ad->user_id !== $userId) {
@@ -363,6 +371,8 @@ final class AdService
                 'user_id' => $userId,
                 'bumped_at' => now('UTC'),
             ]);
+            // E §8.3: ads.bumped_at is the LADDER column the public listing orders by
+            DB::table('ads')->where('id', (int) $locked->id)->update(['bumped_at' => now('UTC')]);
             AuditLogger::record('ad.bumped', Actor::user($userId), Subject::make('ad', (int) $locked->id));
 
             return $locked;

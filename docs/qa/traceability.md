@@ -106,6 +106,31 @@
 | E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/mark-sold` و `DELETE /panel/ads/{ad}` با مالکیت‌محور binding؛ مهمان → login | — | ✅ | `routes/web.php` |
 | رابط کاربری §۸.۱/§۸.۴ | فرم ویرایش برای rejected/active (فیلدهای قفل غیرفعال + row_version پنهان)؛ پیش‌نمایش: «فروخته شد»/«حذف آگهی» با متن تأیید مستند | — | ✅ | `resources/views/panel/ads/edit.blade.php`، `preview.blade.php` |
 
+## اسلایس S11 (ماژول J — پنل‌های کاربر: US-J-01..J-20)
+
+ماژول جدید `Panels` + مکمل‌های Identity (پیام) و Ads (AdCloner، findOwned). رشته‌های فارسی سرور در `lang/fa/panel.php` (قاعدهٔ بدون-فارسی-در-کد).
+
+| استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |
+|---|---|---|---|---|
+| J §2 تفکیک | personal روی /showroom/* → ریدایرکت نرم به /panel و برعکس؛ مسیرهای نوشتن E مشترک و مستثنا | J-T01 | ✅ | `RedirectToOwnPanel` |
+| J-T02 | تغییر نوع توسط ادمین → درخواست بعدی به پنل درست، نشست قطع نمی‌شود (middleware هر درخواست دوباره می‌خواند) | J-T02 | ✅ | همان |
+| J-T03 | مسیر {ad} فقط برای مالک؛ دیگران ۴۰۴ | J-T03 | ✅ | resolveAd (S4) |
+| J-T04 | پنل‌ها نیاز به ورود + هدر noindex/no-store (`panel` و `showroom` به private_paths اضافه شد) | J-T04 | ✅ | `NoIndexForPrivate` |
+| J §3.1 تب‌ها | فعال/در انتظار/ردشده/پیش‌نویس/آرشیو با شمارنده؛ صفحه‌بندی panel.list_page_size=10؛ جستجوی عنوان | J-T05..T09 | ✅ | `PanelAdsListController`، `panel/ads/index.blade.php` |
+| J-T05 | pending فقط‌خواندنی در تب، PUT ۴۰۳ (کد موجود §۸.۱)، edit → پیش‌نمایش | J-T05 | ✅ | همان + `AdFieldEditor` |
+| J-T06/T07 | آرشیو فقط ردیف خلاصه (بدون ویرایش/جزئیات)؛ ردیف‌های قدیمی‌تر از retention.user_view_months مخفی ولی در DB | J-T06, J-T07 | ✅ | `AdHistoryQuery` (S7) |
+| J-T08 | کارت ردشده: فقط دلیل عمومی، هرگز داخلی | J-T08 | ✅ | ویو |
+| J-T09 | هشدار «از نمایش خارج می‌شود» در فرم ویرایش active؛ پس از ذخیره → pending | J-T09 | ✅ | `panel/ads/edit.blade.php` |
+| E §13.1 duplicate | «ثبت آگهی مشابه» فقط از غیرفعال (۴۰۳ از active)؛ پیش‌نویس جدید بدون تصویر و با کاتالوگ باز | J-T10 | ✅ | `AdCloner`، `PanelAdController::duplicate` |
+| J §3.3 پیام‌ها | صندوق خواندنی + شمارنده خوانده‌نشده + فیلتر «مربوط به آگهی X»؛ خواندن با باز کردن صندوق؛ هرگز یادداشت داخلی | J-T11 | ✅ | `UserMessageService`، `panel/messages` |
+| J §4.1 داشبورد | نوار مصرف (سقف از showroom.trial_max_active [فرض تا M])، ثبت امروز، کارت‌های وضعیت، هشدار انقضای showroom.expiry_warning_days | J-T11 (بار) | ✅ | `ShowroomController`، `showroom/home` |
+| J §4.2 جدول | ستون‌ها + فیلتر وضعیت + جستجو + صفحه‌بندی showroom.list_page_size=25 + تب آرشیو فقط‌فهرستی | J §4.2 | ✅ | `ShowroomAdsController`، `showroom/ads` |
+| J-T12..T16 گروهی | سقف showroom.bulk_max رد کل دسته؛ نردبان گروهی با سقف روزانه → فقط مواردی که می‌رسد با خلاصه per-item؛ هر مورد جدا لاگ (ad_status_history) و جدا نتیجه؛ شناسه غریبه/جعلی به‌ازای هر مورد رد و بقیه ادامه؛ حذف گروهی نیازمند تایپ «حذف» | J-T12..T16 | ✅ | `ShowroomBulkService` |
+| J-T20 فاز رایگان | payments.enabled=false → فقط showroom_trial فعال، بقیه به‌زودی، بدون دکمه خرید؛ سفارش‌ها: «هنوز سفارشی ندارید» | J-T20 | ✅ | `showroom/plans`، `showroom/orders` |
+| خارج از دامنه | J-T18/T19 (جمع آمار و CSV) ماژول N؛ خرید M؛ صفحهٔ آمار نمایشگاه «به‌زودی»؛ ارسال پیام از سمت ادمین (C) هنوز ساخته نشده — صندوق با سرویس تست می‌شود | — | ⬜ | — |
+| کشف S11 | سرویس bump فقط جدول ad_bumps می‌نوشت و ستون نردبانی ads.bumped_at (که فهرست عمومی S10 با آن ترتیب می‌دهد) را به‌روز نمی‌کرد — در تراکنش bump اصلاح شد | — | ✅ | `AdService::bump` |
+| فرض‌های S11 | سقف نمایشگاه در فاز رایگان از کلید جدید `showroom.trial_max_active` (تا وقتی M طرح‌های واقعی را بیاورد)؛ «ثبت امروز» = first_submitted_at از ابتدای روز UTC؛ پنل نمایشگاهی‌ها → /showroom/messages همان صندوق است؛ مسیرهای /showroom به private_paths اضافه شد | — | — | — |
+
 ## اسلایس S10 (ماژول G — نمایش عمومی و سئو: US-G-01..G-05)
 
 سند G هنوز نوشته نشده (⬜ در نقشه)؛ این اسلایس از قواعد پراکندهٔ E (§۶.۴، §۷.۱، §۸.۴، §۱۱، §۱۳، E-T59) و ردیف G در 00-overview (فهرست، فیلتر، URL، sitemap، schema، ۴۱۰) ساخته شد. ماژول `PublicSite` به هیچ مدل ماژول دیگر وارد‌نمی‌شود (قاعدهٔ معماری) — همهٔ خواندن‌ها از کلاس‌های پشتیبانی E (`AdPublicListing`، `AdPublicResource`، `ImageStorage`) می‌آیند.

@@ -61,6 +61,11 @@ final class SettingRegistry
         'ads.renew.max_times' => ['type' => 'int', 'default' => 0, 'min' => 0, 'max' => 100, 'enum' => null, 'group' => 'ads', 'sensitive' => false, 'requires_second_confirm' => false],
 
         // ---- Retention (L) ----
+        'showroom.bulk_max' => ['type' => 'int', 'default' => 50, 'min' => 5, 'max' => 200, 'enum' => null, 'group' => 'showroom', 'sensitive' => false, 'requires_second_confirm' => false],
+        'showroom.list_page_size' => ['type' => 'int', 'default' => 25, 'min' => 10, 'max' => 100, 'enum' => null, 'group' => 'showroom', 'sensitive' => false, 'requires_second_confirm' => false],
+        'showroom.expiry_warning_days' => ['type' => 'int', 'default' => 7, 'min' => 1, 'max' => 30, 'enum' => null, 'group' => 'showroom', 'sensitive' => false, 'requires_second_confirm' => false],
+        'showroom.trial_max_active' => ['type' => 'int', 'default' => 20, 'min' => 1, 'max' => 200, 'enum' => null, 'group' => 'showroom', 'sensitive' => false, 'requires_second_confirm' => false],
+        'panel.list_page_size' => ['type' => 'int', 'default' => 10, 'min' => 5, 'max' => 50, 'enum' => null, 'group' => 'panel', 'sensitive' => false, 'requires_second_confirm' => false],
         'retention.user_view_months' => ['type' => 'int', 'default' => 6, 'min' => 1, 'max' => 24, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],
         'retention.server_months' => ['type' => 'int', 'default' => 12, 'min' => 6, 'max' => 36, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],
         'retention.ads_server_months' => ['type' => 'int', 'default' => 24, 'min' => 12, 'max' => 60, 'enum' => null, 'group' => 'retention', 'sensitive' => false, 'requires_second_confirm' => false],

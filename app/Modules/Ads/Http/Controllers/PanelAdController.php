@@ -4,6 +4,7 @@ namespace App\Modules\Ads\Http\Controllers;
 
 use App\Modules\Ads\Models\Ad;
 use App\Modules\Ads\Models\AdImage;
+use App\Modules\Ads\Support\AdCloner;
 use App\Modules\Ads\Support\AdFieldEditor;
 use App\Modules\Ads\Support\AdImageException;
 use App\Modules\Ads\Support\AdImageService;
@@ -173,6 +174,20 @@ final class PanelAdController extends Controller
 
         return redirect()->route('panel.ads.preview', $submitted->id)
             ->with('status', __('ads.panel.submitted'));
+    }
+
+    /** E §13.1 + J §4.3: the duplicate action — a NEW draft from an INACTIVE ad. */
+    public function duplicate(Request $request, string $ad): RedirectResponse
+    {
+        $model = $this->resolveAd($request, (int) $ad);
+        if (! AdCloner::isCloneable((string) $model->status)) {
+            abort(403); // duplicates exist only from the archive (the tab rows)
+        }
+
+        $copy = AdCloner::toDraft($model, $request->user());
+
+        return redirect()->route('panel.ads.edit', $copy->id)
+            ->with('status', __('ads.panel.duplicated'));
     }
 
     /** §11.4: pending_review = read-only preview (no form, no editing). */

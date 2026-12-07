@@ -17,6 +17,6 @@ return [
     // الگوهای Request::is() برای مسیرهای خصوصی
     'private_paths' => [
         'login', 'auth/*', 'register/*', 'account/*',
-        'panel/*', 'admin', 'admin/*', 'terms/accept',
+        'panel', 'panel/*', 'showroom', 'showroom/*', 'admin', 'admin/*', 'terms/accept',
     ],
 ];

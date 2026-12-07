@@ -19,6 +19,7 @@ use App\Modules\Core\Http\Middleware\RequestContextMiddleware;
 use App\Modules\Core\Http\Middleware\SecurityHeaders;
 use App\Modules\Identity\Http\Middleware\EnsureTermsAccepted;
 use App\Modules\Identity\Http\Middleware\EnsureUserActive;
+use App\Modules\Panels\Http\Middleware\RedirectToOwnPanel;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -64,6 +65,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.enrolled' => EnsureAdminEnrolled::class,
             'admin.must_change' => MustChangePassword::class,
             'admin.permission' => AdminPermission::class,
+            'panel.scope' => RedirectToOwnPanel::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

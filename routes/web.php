@@ -101,4 +101,39 @@ Route::middleware(['auth', 'terms.accepted', 'user.active'])->prefix('panel')->n
     // and the soft delete (T9); the purge stays with module L
     Route::post('/ads/{ad}/mark-sold', [PanelAdController::class, 'markSold'])->name('ads.mark_sold');
     Route::delete('/ads/{ad}', [PanelAdController::class, 'destroy'])->name('ads.destroy');
+
+    // E §13.1 (P1, built with J): «ثبت آگهی مشابه» from an INACTIVE ad
+    Route::post('/ads/{ad}/duplicate', [PanelAdController::class, 'duplicate'])->name('ads.duplicate');
 });
+
+// J §5 — the user panels. The PAGE routes carry panel.scope (J §2: each
+// type is softly redirected to its own panel; the E write routes above
+// are shared and exempt). The inbox serves both panels.
+use App\Modules\Panels\Http\Controllers\PanelAdsListController;
+use App\Modules\Panels\Http\Controllers\PanelHomeController;
+use App\Modules\Panels\Http\Controllers\PanelMessagesController;
+use App\Modules\Panels\Http\Controllers\PanelOrdersController;
+use App\Modules\Panels\Http\Controllers\ShowroomAdsController;
+use App\Modules\Panels\Http\Controllers\ShowroomController;
+
+Route::middleware(['auth', 'terms.accepted', 'user.active', 'panel.scope'])
+    ->prefix('panel')->name('panel.')->group(function (): void {
+        Route::get('/', [PanelHomeController::class, 'index'])->name('home');
+        Route::get('/ads', [PanelAdsListController::class, 'index'])->name('ads.index');
+        Route::get('/messages', [PanelMessagesController::class, 'index'])->name('messages');
+        Route::get('/orders', [PanelOrdersController::class, 'index'])->name('orders');
+    });
+
+Route::middleware(['auth', 'terms.accepted', 'user.active', 'panel.scope'])
+    ->prefix('showroom')->name('showroom.')->group(function (): void {
+        Route::get('/', [ShowroomController::class, 'index'])->name('home');
+        Route::get('/ads', [ShowroomAdsController::class, 'index'])->name('ads.index');
+        Route::get('/ads/create', [ShowroomController::class, 'create'])->name('ads.create');
+        Route::post('/ads/bulk/{action}', [ShowroomAdsController::class, 'bulk'])
+            ->whereIn('action', ['bump', 'renew', 'mark-sold', 'delete'])->name('ads.bulk');
+        Route::get('/stats', [ShowroomController::class, 'stats'])->name('stats');
+        Route::get('/plans', [ShowroomController::class, 'plans'])->name('plans');
+        Route::get('/orders', [ShowroomController::class, 'orders'])->name('orders');
+        Route::get('/profile', [ShowroomController::class, 'profile'])->name('profile');
+        Route::get('/messages', [PanelMessagesController::class, 'index'])->name('messages');
+    });
