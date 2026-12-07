@@ -208,13 +208,14 @@ final class AdPurgeMaintenanceTest extends AdImageTestCase
         $keys = array_keys($resource);
 
         // E §13.3: the allow-list, compared key by key — nothing extra
+        // (S14: badges/pinned joined the surface per M §7.2/M-T17)
         $this->assertSame([
             'id', 'slug', 'title', 'description', 'brand', 'model', 'trim',
             'year', 'year_calendar', 'condition', 'city', 'mileage', 'color',
             'fuel_type', 'gearbox', 'body_condition', 'sale_type', 'price_type',
             'price', 'down_payment', 'installment_count', 'installment_amount',
-            'images', 'first_published_at', 'last_activated_at', 'bumped_at',
-            'seller',
+            'images', 'badges', 'pinned', 'first_published_at',
+            'last_activated_at', 'bumped_at', 'seller',
         ], $keys);
         $this->assertArrayNotHasKey('contact_phone', $resource);
         $this->assertArrayNotHasKey('admin_note', $resource);

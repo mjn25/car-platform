@@ -34,6 +34,8 @@ final class PermissionCatalog
         'verification.record', 'verification.revoke',
         // catalog (D)
         'catalog.manage',
+        // packages and payments (M)
+        'orders.view', 'orders.refund', 'entitlements.grant',
         // settings
         'settings.view', 'settings.edit', 'terms.manage',
         // audit
@@ -86,7 +88,7 @@ final class PermissionCatalog
             'ads.view', 'ads.view_private', 'ads.review', 'ads.edit', 'ads.suspend',
             'ads.create_for_user', 'users.tag', 'messages.send', 'notes.write',
             'reports.view', 'reports.handle', 'verification.record', 'catalog.manage',
-            'settings.view', 'stats.view',
+            'settings.view', 'stats.view', 'orders.view', 'entitlements.grant',
         ],
         'support' => [
             'ads.view', 'ads.view_private', 'ads.create_for_user',

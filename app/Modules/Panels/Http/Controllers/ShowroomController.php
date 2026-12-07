@@ -8,6 +8,9 @@ use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Core\Support\TehranClock;
 use App\Modules\Identity\Support\UserMessageService;
 use App\Modules\Packages\Contracts\LimitResolver;
+use App\Modules\Packages\Support\OrderQuery;
+use App\Modules\Packages\Support\OrderService;
+use App\Modules\Packages\Support\PaymentsDisabledException;
 use App\Modules\Packages\Support\PlanCatalog;
 use App\Modules\Packages\Support\SubscriptionQueryService;
 use App\Modules\Packages\Support\SubscriptionService;
@@ -92,7 +95,22 @@ final class ShowroomController extends Controller
 
     public function orders(): ViewContract
     {
-        return view('showroom.orders');
+        return view('showroom.orders', [
+            'orders' => OrderQuery::forUser(request()->user()),
+        ]);
+    }
+
+    /** M §8 — POST /showroom/plans/{plan}/subscribe: the order rides the plan code only. */
+    public function subscribe(Request $request, string $plan, OrderService $orders): RedirectResponse
+    {
+        try {
+            $order = $orders->createSubscriptionOrder($request->user(), $plan, (string) $request->input('idempotency_key') ?: null);
+            $init = $orders->sendToGateway($order);
+        } catch (PaymentsDisabledException $e) {
+            return back()->with('error', $e->getMessage()); // M-T03
+        }
+
+        return redirect()->to($init['redirect_url']);
     }
 
     public function profile(): RedirectResponse

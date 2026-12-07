@@ -7,6 +7,7 @@ use App\Modules\Admin\Http\Controllers\AdminAuditController;
 use App\Modules\Admin\Http\Controllers\AdminAuthController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
 use App\Modules\Admin\Http\Controllers\AdminManagementController;
+use App\Modules\Admin\Http\Controllers\AdminOrdersController;
 use App\Modules\Admin\Http\Controllers\AdminSettingsController;
 use App\Modules\Admin\Http\Controllers\AdminUserController;
 use Illuminate\Support\Facades\Route;
@@ -87,5 +88,12 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::put('/ads/{ad}', [AdminAdController::class, 'update'])->name('admin.ads.update')->middleware('admin.permission:ads.edit');
         Route::post('/ads/{ad}/suspend', [AdminAdController::class, 'suspend'])->name('admin.ads.suspend')->middleware('admin.permission:ads.suspend');
         Route::post('/ads/{ad}/unsuspend', [AdminAdController::class, 'unsuspend'])->name('admin.ads.unsuspend')->middleware('admin.permission:ads.suspend');
+
+        // M §7.4 — orders, manual refund (owner + Re-auth + reason) and the
+        // entitlement grant/revoke with a required reason
+        Route::get('/orders', [AdminOrdersController::class, 'index'])->name('admin.orders')->middleware('admin.permission:orders.view');
+        Route::post('/orders/{order}/refund', [AdminOrdersController::class, 'refund'])->name('admin.orders.refund')->middleware('admin.permission:orders.refund');
+        Route::post('/ads/{ad}/entitlements', [AdminOrdersController::class, 'grant'])->name('admin.ads.entitlements.grant')->middleware('admin.permission:entitlements.grant');
+        Route::post('/entitlements/{entitlement}/revoke', [AdminOrdersController::class, 'revoke'])->name('admin.entitlements.revoke')->middleware('admin.permission:entitlements.grant');
     });
 });

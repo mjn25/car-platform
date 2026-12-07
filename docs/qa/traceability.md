@@ -106,6 +106,37 @@
 | E §۱۳.۱ | دو مسیر جدید: `POST /panel/ads/{ad}/mark-sold` و `DELETE /panel/ads/{ad}` با مالکیت‌محور binding؛ مهمان → login | — | ✅ | `routes/web.php` |
 | رابط کاربری §۸.۱/§۸.۴ | فرم ویرایش برای rejected/active (فیلدهای قفل غیرفعال + row_version پنهان)؛ پیش‌نمایش: «فروخته شد»/«حذف آگهی» با متن تأیید مستند | — | ✅ | `resources/views/panel/ads/edit.blade.php`، `preview.blade.php` |
 
+## اسلایس S14 (ماژول M — بخش ۲: سفارش، پرداخت درون‌برنامه‌ای با درگاه جعلی، امکانات و ادمین مالی)
+
+سند مرجع: `docs/flows/M-packages.md` §6/§7.2/§7.4. پرداخت همچنان خاموش است (`payments.enabled=false`)؛ مسیر پرداخت با `PayGateway` (پیاده‌سازی جعلیِ قابل‌تست: ok/mismatch/decline) باز شده و درگاه واقعی فقط با اینماد جایگزین می‌شود.
+
+| معیار | رفتار | تست | وضعیت | فایل |
+|---|---|---|---|---|
+| M-T02 | مبلغ دست‌کاری‌شدهٔ مرورگر نادیده گرفته می‌شود — قیمت فقط از کاتالوگ (OrderService مبلغی از ورودی نمی‌گیرد) | m_t02 | ✅ | `OrderService` |
+| M-T01 | قیمت هنگام ایجاد سفارش در `order_items` کپی می‌شود؛ تغییر بعدی `plan_prices` اثر ندارد | m_t01 | ✅ | `OrderService` |
+| M-T05 (جریان) | برند بدون نگاشت → ردهٔ پیش‌فرض tier_1 و قیمت ×۰.۸ | m_t05 | ✅ | `PlanCatalog::tierForBrand` |
+| M-T04 | همان `idempotency_key` دو بار → یک سفارش | m_t04 | ✅ | `OrderService` |
+| M-T03 | `payments.enabled=false` → هیچ سفارش/پرداختی ساخته نمی‌شود و پیام «پرداخت هنوز فعال نیست» | m_t03 | ✅ | `OrderService::persist` |
+| M-T06 | callback همیشه Verify سمت‌سرور؛ فقط با تأیید: `payments.verified`، `orders.paid`، امکانات، فاکتور، لاگ بحرانی `order.paid` — همه در یک تراکنش | m_t06 | ✅ | `VerifyService` |
+| M-T07/M-T26 | مغایرت مبلغ → `payment.verify_mismatch` (بحرانی) + سفارش `failed` + هیچ امکانی؛ شمارنده در کارت هشدارهای امنیتی C (`CardRegistry`) | m_t07, m_t26 | ✅ | `VerifyService`، `CardRegistry` |
+| M-T08 | callback تکراری → نتیجهٔ قبلی؛ هیچ فاکتور/امکان دومی | m_t08 | ✅ | `VerifyService` (قفل `lockForUpdate`) |
+| M-T09 | `payments:reconcile`: سفارش pending قدیمی‌تر از `billing.order_expire_minutes` با استعلام درگاه کامل می‌شود | m_t09 | ✅ | `ReconcilePaymentsCommand` |
+| M-T10 | هیچ شماره کارت/CVV در `payments` و `raw_response` (اسکن تست) | m_t10 | ✅ | — |
+| M-T11 | مبلغ ذخیره‌شده تومان است؛ تبدیل ×۱۰ فقط داخل لایه درگاه جعلی | m_t11 | ✅ | `FakeGateway` |
+| M-T12 | پکیج برای آگهی `pending_review` → `scheduled`؛ با فعال‌شدن آگهی و `entitlements:tick` → `active` | m_t12 | ✅ | `EntitlementService::tick` |
+| M-T13 | انقضای آگهی → امکانات `ended`؛ انتظار تأیید → `paused` | m_t13 | ✅ | `EntitlementService::tick` |
+| M-T14 | `ads:auto-bump` دو بار در یک روز تهران → یک‌بار؛ از دفتر اعتبار کم نمی‌کند | m_t14 | ✅ | `AutoBumpCommand` |
+| M-T15 | سنجاق بالای `pin.max_per_list` در فهرست مدل → `scheduled` | m_t15 | ✅ | `EntitlementService::initialStatus` |
+| M-T16 | `sms_notify` با پرچم خاموش هیچ پیامی نمی‌فرستد (فرستنده با S/P2 می‌آید و پرچم را دوباره چک می‌کند) | m_t16 | ✅ | — |
+| M-T17 | `AdPublicResource` فقط `badges/pinned` می‌فروشد؛ بدون قیمت/سفارش (تست کلیدهای E-T46 به‌روز شد) | m_t17 | ✅ | `AdPublicResource` |
+| M-T19 | پایان اشتراک (بدون مهلت) → آگهی مازاد از قدیمی‌ترین انتشار `expired` با `rule_code=PLAN_ENDED` در `ad_status_history` (append-only) + پیام صندوق | m_t19 | ✅ | `SubscriptionLifecycle::demoteAds` |
+| M-T21/M-T22 | نردبان دستی نمایشگاه: ۱ اعتبار از دفتر فقط‌افزودنی کم می‌شود؛ بدون اعتبار رد با پیام (فارسی در `lang/fa/packages.php`) | m_t22 | ✅ | `CreditService`، `AdService::bump` |
+| M-T23 | اعطای دستی ادمین بدون دلیل → 422؛ با دلیل → لاگ بحرانی `entitlement.granted_by_admin` | m_t23 | ✅ | `EntitlementService::grantAsAdmin` |
+| M-T24 | بازپرداخت دستی: فقط سفارش `paid`، با Re-auth و دلیل → `refunded`، امکانات `ended`، لاگ بحرانی `refund.marked` | m_t24 | ✅ | `RefundService`، `Reauth` |
+| M-T25 | فهرست سفارش/رسید هر کاربر فقط ردیف‌های خودش | m_t25 | ✅ | `OrderQuery::forUser` |
+| گاردها | C-T31 اسکن مسیرهای ادمین با ۴ مسیر جدید به‌روز شد؛ قانون «بدون فارسی در کد» رعایت شد (رشته‌ها به `lang/fa/packages.php`) | تست‌های معماری | ✅ | — |
+| ملاحظات | درگاه جعلی هیچ پول واقعی نمی‌گیرد؛ `PAYMENT_GATEWAY` در env، جایگزینی درگاه واقعی با اینماد؛ Jobها هنوز در `bootstrap/console.php` زمان‌بندی نشده‌اند (قبل از لانچ)؛ بلوک «مرتبط‌ها» و رتبه‌بندی سنجاق در صفحات عمومی با H/G نهایی می‌شود | — | ⬜ | — |
+
 ## اسلایس S13 (ماژول M — بخش ۱: کاتالوگ پکیج‌ها و مجرای سقف‌ها؛ پرداخت خاموش)
 
 سند مرجع: `docs/flows/M-packages.md`. دامنهٔ این اسلایس: ساختار ۱۲ جدولی §5 (شامل جداول سفارش/پرداخت برای اسلایس بعد)، سید کاتالوگ (۳ رده برند، ۳ پکیج آگهی، ۴ اشتراک نمایشگاه با مقادیر نمونهٔ سند [فرض])، قرارداد `LimitResolver` (§7.1) و اتصال F و نوار مصرف نمایشگاه به آن، اشتراک آزمایشی رایگان (§4.3) و صفحهٔ طرح‌ها. پرداخت هنوز خاموش است (`payments.enabled=false`).

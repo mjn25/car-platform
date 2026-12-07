@@ -81,6 +81,16 @@ final class SettingRegistry
 
         // ---- Payments and rank (M/H; definition only for now) ----
         'payments.enabled' => ['type' => 'bool', 'default' => false, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'payments', 'sensitive' => true, 'requires_second_confirm' => true],
+        // M §12 — billing/pin/feature flags (payments stay OFF until e-Namad)
+        'billing.show_plans_when_disabled' => ['type' => 'bool', 'default' => true, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'billing.vat_percent' => ['type' => 'int', 'default' => 0, 'min' => 0, 'max' => 30, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'billing.grace_days' => ['type' => 'int', 'default' => 3, 'min' => 0, 'max' => 30, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'billing.pack_hold_days' => ['type' => 'int', 'default' => 30, 'min' => 7, 'max' => 90, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'billing.bump_credit_max' => ['type' => 'int', 'default' => 5000, 'min' => 100, 'max' => 20000, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'billing.order_expire_minutes' => ['type' => 'int', 'default' => 15, 'min' => 5, 'max' => 120, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'pin.max_per_list' => ['type' => 'int', 'default' => 3, 'min' => 1, 'max' => 20, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'features.sms_notify_enabled' => ['type' => 'bool', 'default' => false, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
+        'features.auto_bump_hour' => ['type' => 'int', 'default' => 8, 'min' => 0, 'max' => 23, 'enum' => null, 'group' => 'payments', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.package' => ['type' => 'int', 'default' => 0, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.verified' => ['type' => 'int', 'default' => 100, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],
         'rank.weight.freshness_halflife_hours' => ['type' => 'int', 'default' => 72, 'min' => null, 'max' => null, 'enum' => null, 'group' => 'rank', 'sensitive' => false, 'requires_second_confirm' => false],

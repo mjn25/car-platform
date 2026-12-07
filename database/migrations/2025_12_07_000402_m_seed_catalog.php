@@ -40,13 +40,14 @@ return new class extends Migration
                 // ad packs (§3.1)
                 [1, 'days', '{"days":30}'],
                 [2, 'days', '{"days":30}'],
-                [2, 'auto_bump_per_day', '{"per_day":1}'],
+                [2, 'auto_bump', '{"per_day":1}'],
                 [2, 'green_badge', '{"enabled":true}'],
                 [2, 'related', '{"enabled":true}'],
                 [3, 'days', '{"days":30}'],
-                [3, 'auto_bump_per_day', '{"per_day":1}'],
+                [3, 'auto_bump', '{"per_day":1}'],
                 [3, 'green_badge', '{"enabled":true}'],
                 [3, 'related', '{"enabled":true}'],
+                [3, 'pin', '{"enabled":true}'],
                 [3, 'pin_hours', '{"hours":24}'],
                 [3, 'sms_notify_count', '{"count":100}'],
                 // showroom subscriptions (§4.1): max active / submits per day / manual bump per month

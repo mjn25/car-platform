@@ -50,6 +50,18 @@ final class EventCatalog
         'admin.2fa_reset' => ['critical' => true, 'meta' => ['by_admin_id']], // C §12
         'admin.note_added' => ['critical' => false, 'meta' => ['subject']], // C §12
         'admin.viewed_user_timeline' => ['critical' => false, 'meta' => []], // C §11.4/§12
+        // M §12: package/payment events (card data is BANNED by the meta sanitizer)
+        'order.created' => ['critical' => false, 'meta' => ['order_id', 'family', 'plan_code', 'total_toman']],
+        'order.paid' => ['critical' => true, 'meta' => ['order_id', 'total_toman', 'ref_id']],
+        'order.failed' => ['critical' => false, 'meta' => ['order_id', 'reason']],
+        'order.expired' => ['critical' => false, 'meta' => ['order_id']],
+        'payment.verify_mismatch' => ['critical' => true, 'meta' => ['order_id', 'gateway']], // NO card data, NO authority here
+        'entitlement.granted' => ['critical' => false, 'meta' => ['entitlement_id', 'ad_id', 'kind']],
+        'entitlement.ended' => ['critical' => false, 'meta' => ['entitlement_id', 'reason']],
+        'entitlement.granted_by_admin' => ['critical' => true, 'meta' => ['entitlement_id', 'ad_id', 'kind', 'reason']],
+        'subscription.started' => ['critical' => false, 'meta' => ['subscription_id', 'plan_code']],
+        'subscription.ended' => ['critical' => false, 'meta' => ['subscription_id', 'reason']],
+        'refund.marked' => ['critical' => true, 'meta' => ['order_id', 'reason']],
     ];
 
     /** Banned meta keys (A §5.5). */

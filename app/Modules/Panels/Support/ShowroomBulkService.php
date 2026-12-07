@@ -4,6 +4,7 @@ namespace App\Modules\Panels\Support;
 
 use App\Modules\Ads\Support\AdService;
 use App\Modules\Core\Support\Settings\Settings;
+use App\Modules\Packages\Support\SubscriptionService;
 use Illuminate\Support\Facades\Lang;
 use RuntimeException;
 use Throwable;
@@ -35,6 +36,12 @@ final class ShowroomBulkService
         $max = max(1, (int) Settings::get('showroom.bulk_max'));
         if (count($ids) > $max) {
             throw BulkTooManyException::withLimit($max);
+        }
+
+        // M §4.3: a business user always carries the trial plan — the manual
+        // bump spends its ledger credit, so make sure it exists before the loop
+        if ((string) $user->type !== 'personal') {
+            app(SubscriptionService::class)->ensureTrial($user);
         }
 
         $results = [];

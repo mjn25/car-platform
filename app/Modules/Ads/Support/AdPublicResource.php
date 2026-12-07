@@ -4,6 +4,7 @@ namespace App\Modules\Ads\Support;
 
 use App\Modules\Ads\Models\Ad;
 use App\Modules\Identity\Contracts\UserDirectory;
+use App\Modules\Packages\Support\EntitlementService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -33,6 +34,8 @@ final class AdPublicResource
         $displayName = $seller === null ? null : ($seller->type === 'dealer' && $seller->businessName !== null
             ? $seller->businessName
             : $seller->name);
+        $entitlements = EntitlementService::publicForAds([(int) $ad->id])[(int) $ad->id]
+            ?? ['badges' => [], 'pinned' => false];
 
         return [
             'id' => (int) $ad->id,
@@ -58,6 +61,10 @@ final class AdPublicResource
             'installment_count' => $ad->installment_count !== null ? (int) $ad->installment_count : null,
             'installment_amount' => $ad->installment_amount !== null ? (int) $ad->installment_amount : null,
             'images' => $images,
+            // M §7.2 (M-T17): the package surface is ONLY badges/pinned — never
+            // price/order data; green_badge is distinct from the I verification
+            'badges' => $entitlements['badges'],
+            'pinned' => $entitlements['pinned'],
             'first_published_at' => $ad->first_published_at?->toIso8601String(),
             'last_activated_at' => $ad->last_activated_at?->toIso8601String(),
             'bumped_at' => $ad->bumped_at?->toIso8601String(),

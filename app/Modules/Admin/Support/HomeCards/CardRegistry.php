@@ -37,7 +37,7 @@ final class CardRegistry
                 'otp_cap_hourly' => $otp['cap_hourly'],
                 'chain_status' => $chain['status'] ?? 'unknown',
                 'security_events_24h' => AuditQuery::countByEvents(
-                    ['admin.login_failed', 'admin.2fa_failed', 'otp.locked'],
+                    ['admin.login_failed', 'admin.2fa_failed', 'otp.locked', 'payment.verify_mismatch'], // M-T26
                     now()->subDay()
                 ),
             ];

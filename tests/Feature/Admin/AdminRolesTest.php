@@ -117,6 +117,9 @@ final class AdminRolesTest extends TestCase
             'admin/ads/review/{ad}/release',
             'admin/ads', 'admin/ads/{ad}', 'admin/ads/{ad}/edit',
             'admin/ads/{ad}/suspend', 'admin/ads/{ad}/unsuspend',
+            // S14 (M §7.4): the money side — orders, manual refund, the entitlement grant/revoke
+            'admin/orders', 'admin/orders/{order}/refund',
+            'admin/ads/{ad}/entitlements', 'admin/entitlements/{entitlement}/revoke',
         ];
         $this->assertSame([], array_values(array_diff(array_keys($adminRoutes), $expected)),
             'a new admin route was added without updating the C-T31 gate scan');

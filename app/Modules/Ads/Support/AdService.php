@@ -17,6 +17,8 @@ use App\Modules\Core\Support\Normalizer;
 use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Core\Support\TehranClock;
 use App\Modules\Identity\Contracts\UserDirectory;
+use App\Modules\Packages\Support\CreditService;
+use App\Modules\Packages\Support\SubscriptionService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -348,10 +350,24 @@ final class AdService
             abort(404); // §13.1: existence is not disclosed
         }
 
+        // M §4.3: a business user always carries the trial (idempotent) so the
+        // manual bump can spend its credit; personal users skip the ledger path
+        if ((string) DB::table('users')->where('id', $userId)->value('type') !== 'personal') {
+            app(SubscriptionService::class)->ensureTrial(DB::table('users')->where('id', $userId)->first());
+        }
+
         $bumped = DB::transaction(function () use ($ad, $userId): Ad {
             $locked = Ad::query()->lockForUpdate()->findOrFail((int) $ad->id);
             if ((string) $locked->status !== Ad::STATUS_ACTIVE) {
                 abort(403); // §13.2: bump only for active
+            }
+
+            // M-T22: a business user spends ledger credit per manual bump —
+            // insufficient balance rejects with a clear message (personal
+            // users keep the settings-only path)
+            $isBusiness = (string) DB::table('users')->where('id', $userId)->value('type') !== 'personal';
+            if ($isBusiness && ! CreditService::spend($userId, 1, 'ad', (int) $locked->id)) {
+                throw new AdSubmitException(__('packages.bump_no_credit'));
             }
 
             [$dayStart, $dayEnd] = self::tehranDayWindow();

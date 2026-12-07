@@ -109,6 +109,8 @@ Route::middleware(['auth', 'terms.accepted', 'user.active'])->prefix('panel')->n
 // J §5 — the user panels. The PAGE routes carry panel.scope (J §2: each
 // type is softly redirected to its own panel; the E write routes above
 // are shared and exempt). The inbox serves both panels.
+use App\Modules\Packages\Http\Controllers\AdUpgradeController;
+use App\Modules\Packages\Http\Controllers\PaymentCallbackController;
 use App\Modules\Panels\Http\Controllers\PanelAdsListController;
 use App\Modules\Panels\Http\Controllers\PanelHomeController;
 use App\Modules\Panels\Http\Controllers\PanelMessagesController;
@@ -122,7 +124,15 @@ Route::middleware(['auth', 'terms.accepted', 'user.active', 'panel.scope'])
         Route::get('/ads', [PanelAdsListController::class, 'index'])->name('ads.index');
         Route::get('/messages', [PanelMessagesController::class, 'index'])->name('messages');
         Route::get('/orders', [PanelOrdersController::class, 'index'])->name('orders');
+        // M §8 — the ad-pack purchase path (both panel types may upgrade a given ad)
+        Route::get('/ads/{ad}/upgrade', [AdUpgradeController::class, 'show'])->name('ads.upgrade');
+        Route::post('/ads/{ad}/upgrade', [AdUpgradeController::class, 'store'])->name('ads.upgrade.store')->middleware('throttle:20,1');
     });
+
+// M §8 — the gateway return: no auth, no CSRF, hard-throttled; the ONLY
+// accepted proof is the server-side verify inside the controller.
+Route::get('/pay/callback/{gateway}', PaymentCallbackController::class)
+    ->name('pay.callback')->middleware('throttle:30,1');
 
 Route::middleware(['auth', 'terms.accepted', 'user.active', 'panel.scope'])
     ->prefix('showroom')->name('showroom.')->group(function (): void {
@@ -132,6 +142,7 @@ Route::middleware(['auth', 'terms.accepted', 'user.active', 'panel.scope'])
         Route::post('/ads/bulk/{action}', [ShowroomAdsController::class, 'bulk'])
             ->whereIn('action', ['bump', 'renew', 'mark-sold', 'delete'])->name('ads.bulk');
         Route::get('/stats', [ShowroomController::class, 'stats'])->name('stats');
+        Route::post('/plans/{plan}/subscribe', [ShowroomController::class, 'subscribe'])->name('plans.subscribe')->middleware('throttle:20,1');
         Route::get('/plans', [ShowroomController::class, 'plans'])->name('plans');
         Route::get('/orders', [ShowroomController::class, 'orders'])->name('orders');
         Route::get('/profile', [ShowroomController::class, 'profile'])->name('profile');
