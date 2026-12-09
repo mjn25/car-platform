@@ -34,6 +34,23 @@
                 <input id="business_name" name="business_name" type="text" value="{{ old('business_name', $profile->business_name ?? '') }}">
                 <label for="address">آدرس</label>
                 <input id="address" name="address" type="text" value="{{ old('address', $profile->address ?? '') }}">
+
+                {{-- DS-04 §19/§24 — the profile color palette (two-tone circles) --}}
+                <fieldset class="mt-4">
+                    <legend>رنگ پروفایل</legend>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (\App\Modules\Core\Support\ProfileBg::PALETTE as $hex => $name)
+                            <label class="flex w-[52px] cursor-pointer flex-col items-center gap-1">
+                                <input type="radio" name="profile_bg" value="{{ $hex }}"
+                                       @checked(old('profile_bg', $profile?->profile_bg) === $hex) class="sr-only">
+                                <span class="size-8 rounded-full transition-all has-[:checked]:border-ink has-[:checked]:ring-2 has-[:checked]:ring-ink/40"
+                                      style="background: {{ \App\Modules\Core\Support\ProfileBg::twoTone($hex) }}; border: 1px solid var(--color-line);"></span>
+                                <span class="text-[10px] leading-[14px] text-dim">{{ __('identity.profile_bg.'.$name) }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                    <p class="mt-2 text-[11px] leading-[24px] text-dim">این رنگ در بج تأیید و پس‌زمینهٔ صفحهٔ شما به کار می‌رود.</p>
+                </fieldset>
             @endif
 
             <label for="city_id">شناسه شهر</label>

@@ -1,29 +1,45 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>پنل کاربری — دیوار خودرو</title>
-    <style>body{font-family:Tahoma,sans-serif;margin:0;background:#f6f7f9;color:#1b1c1e}main{max-width:900px;margin:0 auto;padding:clamp(1rem,3vw,2rem)}.card{background:#fff;border-radius:12px;padding:1rem 1.25rem;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:1rem}nav a{display:inline-block;margin-inline-end:.75rem;color:#0a5c9d;text-decoration:none}nav a span{background:#e7f2ec;border-radius:6px;padding:.05rem .4rem;font-size:.8rem}h1{font-size:1.3rem}</style>
-</head>
-<body>
-<main>
-    <h1>پنل کاربری</h1>
-    <div class="card">
-        <p>شما {{ \App\Modules\Core\Support\Numbers\FaDigits::format($counts['active']) }} آگهی فعال دارید.</p>
-        <nav>
-            <a href="{{ route('panel.ads.index', ['tab' => 'active']) }}">فعال <span>{{ $counts['active'] }}</span></a>
-            <a href="{{ route('panel.ads.index', ['tab' => 'pending']) }}">در انتظار <span>{{ $counts['pending_review'] }}</span></a>
-            <a href="{{ route('panel.ads.index', ['tab' => 'rejected']) }}">ردشده <span>{{ $counts['rejected'] }}</span></a>
-            <a href="{{ route('panel.ads.index', ['tab' => 'draft']) }}">پیش‌نویس <span>{{ $counts['draft'] }}</span></a>
-            <a href="{{ route('panel.ads.index', ['tab' => 'archive']) }}">آرشیو <span>{{ $counts['expired'] + $counts['sold'] + $counts['deleted'] + $counts['suspended'] }}</span></a>
-        </nav>
+@extends('layouts.app')
+
+@section('title', __('panel.home_title').' — '.__('public.home_title'))
+
+@section('content')
+    @php
+        use App\Modules\Core\Support\Numbers\FaDigits as F;
+        $tabs = [
+            'active' => ['label' => __('panel.tabs.active'), 'count' => $counts['active'], 'tone' => 'ok'],
+            'pending' => ['label' => __('panel.tabs.pending'), 'count' => $counts['pending_review'], 'tone' => 'warn'],
+            'rejected' => ['label' => __('panel.tabs.rejected'), 'count' => $counts['rejected'], 'tone' => 'ink'],
+            'draft' => ['label' => __('panel.tabs.draft'), 'count' => $counts['draft'], 'tone' => 'dim'],
+            'archive' => ['label' => __('panel.tabs.archive'), 'count' => $counts['expired'] + $counts['sold'] + $counts['deleted'] + $counts['suspended'], 'tone' => 'dim'],
+        ];
+    @endphp
+    <x-app-bar/>
+
+    <div class="page-enter px-4 py-4">
+        <h1 class="mb-4 text-[17px] font-bold">{{ __('panel.home_title') }}</h1>
+
+        {{-- §24 — the status cards (click = filter the list) --}}
+        <div class="grid grid-cols-4 gap-2">
+            @foreach ($tabs as $key => $tab)
+                <x-stat-card :label="$tab['label']" :value="F::plain($tab['count'])" :tone="$tab['tone']"
+                             :href="route('panel.ads.index', ['tab' => $key])"/>
+            @endforeach
+        </div>
+
+        {{-- §23 — the shortcut rows --}}
+        <div class="mt-4 overflow-hidden rounded-card bg-paper shadow-card">
+            <x-menu-row icon="MoreHorizontal" :label="__('panel.messages')" :href="route('panel.messages')" :badge="$unreadMessages"/>
+            <x-menu-row icon="Copy" :label="__('panel.orders')" :href="route('panel.orders')"/>
+            <x-menu-row icon="XUser" :label="__('panel.profile')" :href="route('account.profile.form')"/>
+        </div>
+
+        <x-prozone-footer/>
     </div>
-    <div class="card">
-        <p><a href="{{ route('panel.messages') }}">صندوق پیام‌ها</a>
-            @if ($unreadMessages > 0)<span style="background:#c0392b;color:#fff;border-radius:6px;padding:.1rem .5rem;font-size:.85rem">{{ \App\Modules\Core\Support\Numbers\FaDigits::format($unreadMessages) }}</span>@endif</p>
-        <p><a href="{{ route('panel.orders') }}">سفارش‌ها</a> — <a href="{{ route('account.profile.form') }}">پروفایل</a></p>
-    </div>
-</main>
-</body>
-</html>
+
+    <div class="h-[68px]"></div>
+    <x-navbar :items="[
+        ['icon' => 'XHome', 'label' => __('public.home_nav'), 'url' => route('panel.home'), 'active' => true],
+        ['icon' => 'CarFront', 'label' => __('panel.ads_table'), 'url' => route('panel.ads.index')],
+        ['icon' => 'MoreHorizontal', 'label' => __('panel.messages'), 'url' => route('panel.messages'), 'badge' => $unreadMessages],
+    ]"/>
+@endsection

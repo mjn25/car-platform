@@ -1,12 +1,337 @@
 @import 'tailwindcss';
 
+/*
+ * Design system (docs/design-system.md) — the PROZONE reference values
+ * re-expressed for the Laravel/Blade stack. DS step 1 (base):
+ * fonts, tokens, dark variant, utilities, helper classes, keyframes.
+ * The Persian strings live in lang/fa (DoD #5) — CSS carries none.
+ */
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source "../**/*.blade.php";
 @source "../**/*.js";
-@source "../**/*.vue";
+
+/* §۱ — fonts. IRANYekan FaNum is proprietary: the six woff files below are
+ * dropped into public/fonts/ by the owner (mapping table in docs/design-system.md
+ * §۱); until then the @font-face rules no-op and Vazirmatn (OFL, vendored)
+ * serves as the visible fallback. */
+@font-face {
+    font-family: 'IRANYekan';
+    src: url('/fonts/iranyekanweblightfanum.woff') format('woff');
+    font-weight: 100 349;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IRANYekan';
+    src: url('/fonts/iranyekanwebregularfanum.woff') format('woff');
+    font-weight: 350 460;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IRANYekan';
+    src: url('/fonts/iranyekanwebmediumfanum.woff') format('woff');
+    font-weight: 461 599;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IRANYekan';
+    src: url('/fonts/iranyekanwebboldfanum.woff') format('woff');
+    font-weight: 600 750;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IRANYekan';
+    src: url('/fonts/iranyekanwebextraboldfanum.woff') format('woff');
+    font-weight: 751 850;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'IRANYekan';
+    src: url('/fonts/iranyekanwebextrablackfanum.woff') format('woff');
+    font-weight: 851 999;
+    font-display: swap;
+}
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('/fonts/Vazirmatn-var.woff2') format('woff2-variations');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+/* next-themes equivalent: attribute="class" on <html> (theme.js), light default */
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    /* §۱ — font tokens; weights re-mapped per the reference (no harsh bold) */
+    --font-sans: 'IRANYekan', 'Vazirmatn', system-ui, sans-serif;
+    --font-weight-normal: 400;
+    --font-weight-medium: 450;
+    --font-weight-semibold: 650;
+    --font-weight-bold: 650;
+    --font-weight-extrabold: 800;
+    --font-weight-black: 900;
+
+    /* §۳ — the Neutral scale (Typo.MD, oklch) */
+    --color-neutral-50: oklch(98.5% 0 0);
+    --color-neutral-100: oklch(97% 0 0);
+    --color-neutral-200: oklch(92.2% 0 0);
+    --color-neutral-300: oklch(87% 0 0);
+    --color-neutral-400: oklch(70.8% 0 0);
+    --color-neutral-500: oklch(55.6% 0 0);
+    --color-neutral-600: oklch(43.9% 0 0);
+    --color-neutral-700: oklch(37.1% 0 0);
+    --color-neutral-800: oklch(26.9% 0 0);
+    --color-neutral-900: oklch(20.5% 0 0);
+    --color-neutral-950: oklch(14.5% 0 0);
+
+    /* §۳ — semantic tokens, LIGHT (:root; dark values override below in .dark) */
+    --color-cream: oklch(98.3% 0 0);
+    --color-paper: #ffffff;
+    --color-soft: oklch(97% 0 0);
+    --color-field: oklch(97% 0 0);
+    --color-edge: oklch(97% 0 0);
+    --color-line: oklch(92.2% 0 0);
+    --color-ink: oklch(20.5% 0 0);
+    --color-sub: oklch(55.6% 0 0);
+    --color-dim: oklch(70.8% 0 0);
+    --color-brand: #323232;
+    --color-brand-pressed: #3b3b3b;
+    --color-brand-soft: rgba(50, 50, 50, 0.05);
+    --color-onbrand: #ffffff;
+    --color-pop: #0066ff;
+    --color-pop-soft: rgba(0, 102, 255, 0.08);
+    --color-scrim: rgba(115, 115, 115, 0.56);
+    --color-price: var(--color-ink);
+    --color-ok: oklch(20.5% 0 0);
+    --color-ok-soft: rgba(23, 23, 23, 0.06);
+    --color-red: #ef4444;
+    --color-warn: oklch(55.6% 0 0);
+    --color-warn-soft: rgba(23, 23, 23, 0.06);
+    --color-teal: oklch(20.5% 0 0);
+    --color-teal-soft: rgba(23, 23, 23, 0.06);
+    --color-green: #1aba6b;
+    --color-green-soft: #e8f8f0;
+    --color-on-green: #ffffff;
+    --color-blue: #2563eb;
+    --color-on-blue: #ffffff;
+    --color-pill: oklch(98.6% 0 0);
+    --color-skel-a: oklch(92.2% 0 0);
+    --color-skel-b: oklch(97% 0 0);
+
+    /* shadcn-name compatibility (new code uses the tokens above) */
+    --color-primary: var(--color-brand);
+    --color-muted: var(--color-soft);
+    --color-destructive: var(--color-ink);
+
+    /* §۴ — radius */
+    --radius-card: 10px;
+    --radius-md2: 10px;
+    --radius-sheet: 24px;
+
+    /* §۸ — motion */
+    --ease-outx: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* §۳ — semantic tokens, DARK (the reference .dark table, verbatim) */
+.dark {
+    --color-cream: #0a0a0a;
+    --color-paper: #1e1e1e;
+    --color-soft: #262626;
+    --color-field: #2e2e2e;
+    --color-edge: #2e2e2e;
+    --color-line: #333333;
+    --color-ink: #ffffff;
+    --color-sub: #adadad;
+    --color-dim: #8a8a8a;
+    --color-brand: #ffffff;
+    --color-brand-pressed: #e0e0e0;
+    --color-brand-soft: rgba(255, 255, 255, 0.08);
+    --color-onbrand: #141414;
+    --color-pop: #3d8bff;
+    --color-pop-soft: rgba(61, 139, 255, 0.12);
+    --color-ok: #ffffff;
+    --color-ok-soft: rgba(255, 255, 255, 0.08);
+    --color-red: #ff6b6b;
+    --color-warn: #adadad;
+    --color-warn-soft: rgba(255, 255, 255, 0.08);
+    --color-teal: #ffffff;
+    --color-teal-soft: rgba(255, 255, 255, 0.08);
+    --color-green: #4ade80;
+    --color-green-soft: rgba(74, 222, 128, 0.14);
+    --color-on-green: #141414;
+    --color-blue: #60a5fa;
+    --color-on-blue: #141414;
+    --color-pill: #3a3a3a;
+    --color-skel-a: #242424;
+    --color-skel-b: #2d2d2d;
+}
+
+/* §۵ — shadows: "no real shadows; edges are hairlines". Dark keeps the
+ * hairline and only the seg (elevated) shadow deepens. */
+:root {
+    --sh-card: 0 0 0 1px var(--color-edge);
+    --sh-sheet: 0 0 0 1px var(--color-edge);
+    --sh-fab: 0 0 0 1px var(--color-edge);
+    --sh-seg: 0 1px 3px rgba(23, 23, 23, 0.14), 0 1px 2px rgba(23, 23, 23, 0.1);
+}
+.dark {
+    --sh-seg: 0 2px 10px rgba(0, 0, 0, 0.55);
+}
+
+@utility shadow-card {
+    box-shadow: var(--sh-card);
+}
+@utility shadow-sheet {
+    box-shadow: var(--sh-sheet);
+}
+@utility shadow-seg {
+    box-shadow: var(--sh-seg);
+}
+@utility shadow-fab {
+    box-shadow: var(--sh-fab);
+}
+
+/* §۱ — document base */
+html {
+    direction: rtl;
+    font-family: var(--font-sans);
+    font-weight: 450;
+    letter-spacing: 0;
+}
+body {
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+}
+
+/* keyboard focus (a deliberate, flagged addition for the desktop admin views) */
+:focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--color-brand) 40%, transparent);
+    outline-offset: 1px;
+}
+
+/* §۸ — motion: framer springs become named CSS classes; the reference
+ * spring numbers stay in the comments. */
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+.page-enter {
+    animation: page-in 0.16s var(--ease-outx);
+}
+@keyframes pop {
+    from {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+/* spring 500/22 → 180ms overshoot (pop of ticks, hearts, navbar badges) */
+.anim-pop {
+    animation: pop 0.18s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* §۶/§۲۶ — helper classes (same names as the reference) */
+.tnum {
+    font-feature-settings: 'tnum';
+    font-variant-numeric: tabular-nums;
+}
+.bdi {
+    unicode-bidi: plaintext;
+}
+.thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-dim) transparent;
+}
+.thin-scroll::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: var(--color-dim);
+}
+.no-scrollbar {
+    scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.snapx {
+    scroll-snap-type: x mandatory;
+}
+.snapx > * {
+    scroll-snap-align: start;
+}
+@keyframes shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+.skel {
+    border-radius: 12px;
+    background: linear-gradient(
+        100deg,
+        var(--color-skel-b) 40%,
+        var(--color-skel-a) 50%,
+        var(--color-skel-b) 60%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite linear;
+}
+.img-badge {
+    background: var(--color-scrim);
+    color: #ffffff;
+    backdrop-filter: blur(6px);
+}
+.ink-footer {
+    background: var(--color-brand);
+    color: var(--color-onbrand);
+    border-radius: 24px 24px 0 0;
+}
+
+/* §۲۵ — toast (self-built sonner-equivalent; toast.js mounts these) */
+[data-toast] {
+    position: fixed;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    bottom: calc(92px + env(safe-area-inset-bottom));
+    z-index: 90;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--sh-card);
+}
+.toast-green {
+    background: var(--color-green-soft);
+    border-color: color-mix(in srgb, var(--color-green) 32%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-enter,
+    .anim-pop,
+    .skel {
+        animation: none;
+    }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Ads\Http\Controllers\PanelAdController;
+use App\Modules\Ads\Http\Controllers\WizardController;
 use App\Modules\Core\Http\Controllers\TermsPageController;
 use App\Modules\Identity\Http\Controllers\AcceptTermsController;
 use App\Modules\Identity\Http\Controllers\AuthOtpController;
@@ -9,6 +10,7 @@ use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use App\Modules\Identity\Http\Controllers\SessionController;
 use App\Modules\PublicSite\Http\Controllers\PublicAdController;
+use App\Modules\PublicSite\Http\Controllers\PublicHomeController;
 use App\Modules\Stats\Http\Controllers\AdStatsController;
 use App\Modules\Stats\Http\Controllers\BeaconController;
 use App\Modules\Stats\Http\Controllers\PhoneRevealController;
@@ -23,10 +25,9 @@ Route::post('/e', BeaconController::class)->middleware('throttle:stats-beacon')-
 Route::post('/ads/{ad}/phone', PhoneRevealController::class)
     ->middleware('throttle:phone-reveal')->name('ads.phone');
 
-// public landing; held users are diverted by the terms.accepted middleware
-Route::get('/', function () {
-    return view('welcome');
-})->middleware('terms.accepted')->name('welcome');
+// public landing (DS-03 home); held users are diverted by terms.accepted
+Route::get('/', [PublicHomeController::class, 'index'])
+    ->middleware('terms.accepted')->name('welcome');
 
 // target of Laravel's RedirectIfAuthenticated defaults; panel comes with module C
 Route::redirect('/home', '/')->name('home');
@@ -91,6 +92,18 @@ Route::middleware(['auth', 'terms.accepted', 'user.active'])->prefix('panel')->n
     // creating a draft happens on GET create AND on POST /ads (E §6.1)
     Route::get('/ads/create', [PanelAdController::class, 'store'])->name('ads.create');
     Route::post('/ads', [PanelAdController::class, 'store'])->name('ads.store');
+
+    // DS-05 §21: the stepped wizard over the same draft machinery — the
+    // classic single form above stays untouched (E tests keep their route)
+    Route::get('/ads/new', [WizardController::class, 'start'])->name('ads.wizard.start');
+    Route::get('/ads/new/done', [WizardController::class, 'done'])->name('ads.wizard.done');
+    Route::get('/ads/new/{ad}/{step}', [WizardController::class, 'step'])
+        ->whereNumber(['ad', 'step'])->name('ads.wizard.step');
+    Route::post('/ads/new/{ad}/{step}/save', [WizardController::class, 'save'])
+        ->whereNumber(['ad', 'step'])->name('ads.wizard.save');
+    Route::post('/ads/new/{ad}/publish', [WizardController::class, 'publish'])
+        ->whereNumber('ad')->name('ads.wizard.publish');
+
     Route::get('/ads/{ad}/edit', [PanelAdController::class, 'edit'])->name('ads.edit');
     Route::put('/ads/{ad}', [PanelAdController::class, 'update'])->name('ads.update');
     Route::get('/ads/{ad}', [PanelAdController::class, 'preview'])->name('ads.preview');

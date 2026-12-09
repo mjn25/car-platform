@@ -8,6 +8,7 @@ return [
 
     'stats_approximate' => 'آمار تقریبی است.',
     'stats_last_update' => 'به‌روزرسانی: :time',
+    'ad_title' => 'آمار آگهی: :title',
     'no_stats_yet' => 'این آگهی هنوز منتشر نشده است و آمار ندارد.',
     'period_today' => 'امروز',
     'period_7' => '۷ روز اخیر',

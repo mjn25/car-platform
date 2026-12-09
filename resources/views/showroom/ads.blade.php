@@ -1,99 +1,144 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>آگهی‌های نمایشگاه — دیوار خودرو</title>
-    <style>
-        body{font-family:Tahoma,sans-serif;margin:0;background:#f6f7f9;color:#1b1c1e}
-        main{max-width:1080px;margin:0 auto;padding:clamp(1rem,3vw,2rem)}
-        .table-wrap{overflow-x:auto}
-        table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);font-size:.9rem}
-        th,td{padding:.6rem .7rem;text-align:right;border-bottom:1px solid #eef1f5;white-space:nowrap}
-        th{background:#f2f4f7}
-        .tabs a{display:inline-block;background:#fff;border-radius:8px;padding:.45rem .9rem;margin-inline-end:.4rem;font-size:.9rem;text-decoration:none;color:#1b1c1e}
-        .tabs a.on{background:#0a5c9d;color:#fff}
-        .badge{display:inline-block;background:#e7f2ec;color:#0a7d43;border-radius:6px;padding:.1rem .5rem;font-size:.8rem}
-        button{border:0;border-radius:8px;padding:.4rem .9rem;font-family:inherit;cursor:pointer;background:#0a5c9d;color:#fff}
-        button.danger{background:#b3261e}
-        input,select{border:1px solid #ccd2da;border-radius:8px;padding:.4rem .6rem;font-family:inherit}
-        .summary{background:#fff;border-radius:10px;padding:.7rem 1rem;margin-bottom:.8rem;font-size:.9rem}
-        img{width:56px;height:auto;border-radius:6px}
-    </style>
-</head>
-<body>
-<main>
-    <h1>مدیریت آگهی‌ها</h1>
-    <nav class="tabs">
-        <a href="{{ route('showroom.ads.index') }}" class="{{ $tab === 'current' ? 'on' : '' }}">جاری</a>
-        <a href="{{ route('showroom.ads.index', ['tab' => 'archive']) }}" class="{{ $tab === 'archive' ? 'on' : '' }}>آرشیو (فقط فهرست)</a>
-    </nav>
-    <form method="get" style="margin-bottom:.8rem">
-        <input type="hidden" name="tab" value="{{ $tab }}">
-        <input type="search" name="q" value="{{ $needle }}" placeholder="جستجوی عنوان">
-        <select name="status">
-            <option value="">همهٔ وضعیت‌ها</option>
-            @foreach (['active' => 'فعال', 'pending_review' => 'در انتظار تأیید', 'rejected' => 'ردشده', 'draft' => 'پیش‌نویس', 'expired' => 'منقضی', 'sold' => 'فروخته‌شده', 'deleted' => 'حذف‌شده', 'suspended' => 'تعلیق‌شده'] as $key => $label)
-                <option value="{{ $key }}" {{ $status === $key ? 'selected' : '' }}>{{ $label }}</option>
-            @endforeach
-        </select>
-        <button type="submit">اعمال</button>
-        <a href="{{ route('showroom.ads.create') }}" style="margin-inline-start:1rem">+ ثبت آگهی</a>
-    </form>
+@extends('layouts.app')
 
-    @if (is_array($summary) || $summary instanceof \Illuminate\Contracts\Support\Arrayable)
-        <div class="summary">
-            <strong>خلاصه عملیات گروهی:</strong> {{ \App\Modules\Core\Support\Numbers\FaDigits::plain($summary['ok'] ?? 0) }} موفق،
-            {{ \App\Modules\Core\Support\Numbers\FaDigits::plain($summary['fail'] ?? 0) }} ناموفق.
-            @foreach (($summary['results'] ?? []) as $r)
-                <span style="display:inline-block;margin-inline-start:.5rem;color:{{ $r['ok'] ? '#0a7d43' : '#b3261e' }}">
-                    #{{ \App\Modules\Core\Support\Numbers\FaDigits::plain($r['id']) }}: {{ $r['message'] }}</span>
-            @endforeach
-        </div>
-    @endif
+@section('title', __('panel.showroom_ads_title').' — '.__('public.home_title'))
 
-    <form method="post" action="{{ route('showroom.ads.bulk', ['action' => 'mark-sold']) }}" id="bulk-form">
-        @csrf
-        <div style="margin-bottom:.6rem;display:flex;gap:.5rem;flex-wrap:wrap">
-            <button type="submit">علامت «فروخته شد»</button>
-            <button type="submit" formaction="{{ route('showroom.ads.bulk', ['action' => 'bump']) }}">نردبان گروهی</button>
-            <button type="submit" formaction="{{ route('showroom.ads.bulk', ['action' => 'renew']) }}">تمدید گروهی</button>
-            <button type="submit" formaction="{{ route('showroom.ads.bulk', ['action' => 'delete']) }}" class="danger">حذف گروهی</button>
-            <input type="text" name="confirm" placeholder="تایپ کنید: حذف">
+@section('content')
+    @php
+        use App\Modules\Ads\Support\ImageStorage;
+        use App\Modules\Core\Support\Numbers\FaDigits as F;
+        $statuses = ['active', 'pending_review', 'rejected', 'draft', 'expired', 'sold', 'deleted', 'suspended'];
+    @endphp
+    <x-page-header title="{{ __('panel.showroom_ads_title') }}" backUrl="{{ route('showroom.home') }}"/>
+
+    <div class="page-enter px-4 pb-5 pt-3">
+        <div class="mb-3 flex gap-1.5">
+            <x-chip :active="$tab === 'current'" :href="route('showroom.ads.index')">{{ __('panel.tab_current') }}</x-chip>
+            <x-chip :active="$tab === 'archive'" :href="route('showroom.ads.index', ['tab' => 'archive'])">{{ __('panel.tab_archive_note') }}</x-chip>
         </div>
-        <div class="table-wrap">
-            <table>
-                <thead><tr><th></th><th>تصویر</th><th>عنوان</th><th>سال</th><th>قیمت</th><th>وضعیت</th><th>شهر</th><th>آمار</th><th>عملیات</th></tr></thead>
-                <tbody>
-                @forelse ($ads as $ad)
-                    @php($first = $ad->images->first())
-                    <tr data-ad-row="{{ $ad->id }}">
-                        <td><input type="checkbox" name="ids[]" value="{{ $ad->id }}"></td>
-                        <td>@if ($first !== null)<img src="{{ \App\Modules\Ads\Support\ImageStorage::url((string) $first->path_thumb) }}" alt="">@endif</td>
-                        <td>{{ $ad->title }}</td>
-                        <td>{{ \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $ad->year) }}</td>
-                        <td>{{ $ad->price_type === 'fixed' ? number_format((float) $ad->price) : ($ad->price_type === 'negotiable' ? 'توافقی' : 'تماس') }}</td>
-                        <td><span class="badge">{{ ['active' => 'فعال', 'pending_review' => 'در انتظار', 'rejected' => 'ردشده', 'draft' => 'پیش‌نویس', 'expired' => 'منقضی', 'sold' => 'فروخته‌شده', 'deleted' => 'حذف‌شده', 'suspended' => 'تعلیق‌شده'][$ad->status] ?? $ad->status }}</span>
-                            @if ($ad->status === 'suspended' && $ad->reject_reason_public)<br>{{ $ad->reject_reason_public }}@endif</td>
-                        <td>{{ $cityNames->get($ad->city_id) }}</td>
-                        <td style="color:#5c6470">پس از ماژول آمار</td>
-                        <td>
-                            @if ($ad->status === 'active' || $ad->status === 'draft' || $ad->status === 'rejected')
-                                <a href="{{ route('panel.ads.edit', $ad->id) }}">ویرایش</a>
-                            @endif
-                            <form method="post" action="{{ route('panel.ads.duplicate', $ad->id) }}" style="display:inline">@csrf
-                                <button type="submit" style="background:#5c6470">مشابه</button></form>
-                        </td>
-                    </tr>
-                @empty
-                    <tr><td colspan="9" style="text-align:center;color:#5c6470">آگهی‌ای نیست.</td></tr>
-                @endforelse
-                </tbody>
-            </table>
+
+        {{-- the filter form (GET, keeps the tab) --}}
+        <form method="GET" action="{{ route('showroom.ads.index') }}" class="mb-3">
+            <input type="hidden" name="tab" value="{{ $tab }}">
+            <div class="grid grid-cols-1 gap-2">
+                <label class="flex h-[42px] items-center gap-2 rounded-full bg-field px-4">
+                    <x-icon name="XSearch" class="size-4 shrink-0 text-sub"/>
+                    <input type="search" name="q" value="{{ $needle }}" placeholder="{{ __('panel.search_title2') }}"
+                           class="h-full w-full bg-transparent text-[14px] text-ink outline-none placeholder:text-sub">
+                </label>
+                <div class="flex gap-2">
+                    <select name="status" class="h-[42px] flex-1 rounded-md2 border border-line bg-field px-3 text-[13px] text-ink outline-none">
+                        <option value="">{{ __('panel.status_any') }}</option>
+                        @foreach ($statuses as $key)
+                            <option value="{{ $key }}" @selected($status === $key)>{{ __('panel.statuses.'.$key) }}</option>
+                        @endforeach
+                    </select>
+                    <x-btn type="submit">{{ __('panel.apply') }}</x-btn>
+                    <a href="{{ route('showroom.ads.create') }}" data-haptic="6"
+                       class="flex h-[42px] items-center rounded-full bg-brand px-4 text-[13.5px] font-medium text-onbrand active:bg-brand-pressed">
+                        {{ __('panel.create_ad') }}
+                    </a>
+                </div>
+            </div>
+        </form>
+
+        {{-- the bulk summary --}}
+        @if (is_array($summary) || $summary instanceof \Illuminate\Contracts\Support\Arrayable)
+            <div class="mb-3 rounded-card bg-paper p-3 text-[13px] leading-6 shadow-card">
+                {{ __('panel.bulk.summary', ['ok' => F::plain($summary['ok'] ?? 0), 'fail' => F::plain($summary['fail'] ?? 0)]) }}
+                @foreach (($summary['results'] ?? []) as $r)
+                    <span class="ms-2 inline-block {{ $r['ok'] ? 'text-ok' : 'text-brand' }}">#{{ F::plain($r['id']) }}: {{ $r['message'] }}</span>
+                @endforeach
+            </div>
+        @endif
+
+        {{-- the bulk operations table (checkbox rows need the grid — §24-styled) --}}
+        <form method="POST" action="{{ route('showroom.ads.bulk', ['action' => 'mark-sold']) }}" id="bulk-form">
+            @csrf
+            <div class="mb-2.5 flex flex-wrap gap-2">
+                <x-btn type="submit" size="sm">{{ __('panel.bulk_sold') }}</x-btn>
+                <button type="submit" formaction="{{ route('showroom.ads.bulk', ['action' => 'bump']) }}"
+                        class="inline-flex h-9 items-center rounded-full bg-brand px-3.5 text-[12.5px] font-medium text-onbrand active:bg-brand-pressed">
+                    {{ __('panel.bulk_bump') }}
+                </button>
+                <button type="submit" formaction="{{ route('showroom.ads.bulk', ['action' => 'renew']) }}"
+                        class="inline-flex h-9 items-center rounded-full bg-brand px-3.5 text-[12.5px] font-medium text-onbrand active:bg-brand-pressed">
+                    {{ __('panel.bulk_renew') }}
+                </button>
+                <button type="submit" formaction="{{ route('showroom.ads.bulk', ['action' => 'delete']) }}"
+                        class="inline-flex h-9 items-center rounded-full bg-destructive px-3.5 text-[12.5px] font-medium text-onbrand active:bg-destructive/90">
+                    {{ __('panel.bulk_delete') }}
+                </button>
+                <input type="text" name="confirm" placeholder="{{ __('panel.bulk.confirm_word') }}"
+                       class="h-9 w-[130px] rounded-full border border-line bg-field px-3 text-[12.5px] text-ink outline-none placeholder:text-sub">
+            </div>
+            <div class="overflow-x-auto rounded-card bg-paper shadow-card">
+                <table class="w-full border-collapse text-[12.5px]">
+                    <thead>
+                        <tr class="border-b border-line bg-field text-[11px] text-sub">
+                            <th class="w-8 p-2"></th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_image') }}</th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_title') }}</th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_year') }}</th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_price') }}</th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_status') }}</th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_city') }}</th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_stats') }}</th>
+                            <th class="p-2 text-start font-medium">{{ __('panel.th_actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    @forelse ($ads as $ad)
+                        @php($first = $ad->images->first())
+                        <tr class="border-b border-line/60 last:border-b-0" data-ad-row="{{ $ad->id }}">
+                            <td class="p-2"><input type="checkbox" name="ids[]" value="{{ $ad->id }}" class="size-4 accent-black"></td>
+                            <td class="p-2">@if ($first !== null)<img src="{{ ImageStorage::url((string) $first->path_thumb) }}" alt="" class="w-14 rounded-lg">@endif</td>
+                            <td class="max-w-[160px] truncate p-2 font-medium">{{ $ad->title }}</td>
+                            <td class="p-2 tnum">{{ F::plain((int) $ad->year) }}</td>
+                            <td class="p-2 tnum">{{ $ad->price_type === 'fixed' ? F::format((float) $ad->price) : ($ad->price_type === 'negotiable' ? __('public.price_negotiable') : __('public.price_contact')) }}</td>
+                            <td class="p-2">
+                                <x-bdg :tone="['active' => 'new', 'pending_review' => 'warn', 'rejected' => 'bad', 'suspended' => 'bad'][$ad->status] ?? 'plain'">
+                                    {{ __('panel.statuses.'.$ad->status) }}
+                                </x-bdg>
+                                @if ($ad->status === 'suspended' && $ad->reject_reason_public)
+                                    <div class="mt-1 text-[11px] text-sub">{{ $ad->reject_reason_public }}</div>
+                                @endif
+                            </td>
+                            <td class="p-2">{{ $cityNames->get($ad->city_id) }}</td>
+                            <td class="p-2 text-dim">{{ __('panel.stats_pending') }}</td>
+                            <td class="p-2">
+                                <div class="flex items-center gap-1.5">
+                                    @if ($ad->status === 'active' || $ad->status === 'draft' || $ad->status === 'rejected')
+                                        <a href="{{ route('panel.ads.edit', $ad->id) }}" data-haptic="5"
+                                           class="grid size-8 place-items-center rounded-lg bg-field text-sub active:scale-95">
+                                            <x-icon name="Pencil" class="size-4"/>
+                                        </a>
+                                    @endif
+                                    <form method="POST" action="{{ route('panel.ads.duplicate', $ad->id) }}">@csrf
+                                        <button type="submit" data-haptic="6" title="{{ __('panel.duplicate') }}"
+                                                class="grid size-8 place-items-center rounded-lg bg-field text-sub active:scale-95">
+                                            <x-icon name="Copy" class="size-4"/>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="9" class="p-6 text-center text-dim">{{ __('panel.empty_list') }}</td></tr>
+                    @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </form>
+        <p class="mt-3 text-[11.5px] leading-6 text-dim">{{ __('panel.bulk_note') }}</p>
+        <div class="mt-2">
+            {{ $ads->links() }}
         </div>
-    </form>
-    <p style="color:#5c6470;font-size:.85rem">ویرایش محتوای گروهی و ارتقای پولی گروهی مجاز نیست — هر آگهی جداگانه بررسی می‌شود.</p>
-    <div style="margin-top:1rem">{{ $ads->links() }}</div>
-</main>
-</body>
-</html>
+    </div>
+
+    <div class="h-[68px]"></div>
+    <x-navbar :items="[
+        ['icon' => 'XHome', 'label' => __('public.home_nav'), 'url' => route('showroom.home')],
+        ['icon' => 'CarFront', 'label' => __('panel.ads_table'), 'url' => route('showroom.ads.index'), 'active' => request()->routeIs('showroom.ads.index')],
+        ['icon' => 'Plus', 'label' => __('panel.create_ad'), 'url' => route('showroom.ads.create')],
+    ]"/>
+@endsection

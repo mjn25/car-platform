@@ -5,6 +5,7 @@ namespace App\Modules\Identity\Http\Controllers;
 use App\Modules\Core\Support\Audit\Actor;
 use App\Modules\Core\Support\Audit\AuditLogger;
 use App\Modules\Core\Support\Audit\Subject;
+use App\Modules\Core\Support\ProfileBg;
 use App\Modules\Identity\Models\User;
 use App\Modules\Identity\Support\TextSanitize;
 use Illuminate\Http\RedirectResponse;
@@ -47,6 +48,15 @@ final class ProfileController extends Controller
 
         $rules = ['city_id' => ['nullable', 'integer', 'min:1']];
         if ($isBusiness) {
+            // DS-04 §19: the profile color comes from the fixed palette only
+            // (the comparison is case-insensitive; storage is lowercase)
+            $rules['profile_bg'] = $request->has('profile_bg')
+                ? ['nullable', 'string', static function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (trim((string) $value) !== '' && ! array_key_exists(strtolower(trim((string) $value)), ProfileBg::PALETTE)) {
+                        $fail(__('identity.profile_bg.invalid'));
+                    }
+                }]
+                : [];
             // required only when the key is actually being changed in this PUT;
             // an absent key keeps the stored value (partial update)
             $rules['business_name'] = $request->has('business_name')
@@ -88,11 +98,12 @@ final class ProfileController extends Controller
                         'user_id' => (int) $user->id,
                         'business_name' => (string) TextSanitize::text($request->input('business_name')),
                         'address' => TextSanitize::text($request->input('address')),
+                        'profile_bg' => ProfileBg::normalize($request->input('profile_bg')),
                         'city_id' => $city(),
                         'business_phone' => null,
                         'updated_at' => now(),
                     ]);
-                    $changed = ['business_name', 'address', 'city_id'];
+                    $changed = ['business_name', 'address', 'profile_bg', 'city_id'];
                 } else {
                     $businessName = $provided('business_name')
                         ? (string) TextSanitize::text($request->input('business_name'))
@@ -100,6 +111,9 @@ final class ProfileController extends Controller
                     $address = $provided('address')
                         ? TextSanitize::text($request->input('address'))
                         : $current->address;
+                    $profileBg = $provided('profile_bg')
+                        ? ProfileBg::normalize($request->input('profile_bg'))
+                        : $current->profile_bg;
                     $cityId = $provided('city_id') ? $city() : $currentCity;
 
                     if ($current->business_name !== $businessName) {
@@ -107,6 +121,9 @@ final class ProfileController extends Controller
                     }
                     if ($current->address !== $address) {
                         $changed[] = 'address';
+                    }
+                    if ($current->profile_bg !== $profileBg) {
+                        $changed[] = 'profile_bg';
                     }
                     if ($currentCity !== $cityId) {
                         $changed[] = 'city_id';
@@ -116,6 +133,7 @@ final class ProfileController extends Controller
                         DB::table('user_profiles')->where('user_id', $user->id)->update([
                             'business_name' => $businessName,
                             'address' => $address,
+                            'profile_bg' => $profileBg,
                             'city_id' => $cityId,
                             'updated_at' => now(),
                         ]);

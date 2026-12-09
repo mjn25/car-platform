@@ -1,116 +1,180 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $ad['title'] }} — دیوار خودرو</title>
+@extends('layouts.app')
+
+@section('title', $ad['title'].' — '.__('public.home_title'))
+
+@section('meta')
     <link rel="canonical" href="{{ url('/ads/'.$ad['id'].'-'.(string) $ad['slug']) }}">
     <meta name="description" content="{{ mb_substr((string) $ad['description'], 0, 150) }}">
-    <style>
-        body { font-family: Tahoma, 'Vazirmatn', sans-serif; margin: 0; background: #f6f7f9; color: #1b1c1e; }
-        main { max-width: 960px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
-        .card { background: #fff; border-radius: 12px; padding: clamp(1rem, 3vw, 1.75rem); box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 1rem; }
-        .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem; }
-        .gallery img { width: 100%; height: auto; border-radius: 8px; }
-        .price { font-size: 1.35rem; font-weight: 700; color: #0a7d43; }
-        .specs { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; margin-top: 1rem; }
-        .specs div { background: #f2f4f7; border-radius: 8px; padding: .6rem .8rem; font-size: .9rem; }
-        .badge { display: inline-block; background: #e7f2ec; color: #0a7d43; border-radius: 6px; padding: .2rem .55rem; font-size: .8rem; }
-        h1 { font-size: clamp(1.2rem, 4vw, 1.7rem); margin: .4rem 0; }
-        dl, p { line-height: 1.9; }
-        a { color: #0a5c9d; }
-    </style>
-    @php($jsonLd = [
-        '@context' => 'https://schema.org',
-        '@type' => 'Product',
-        'name' => $ad['title'],
-        'description' => mb_substr((string) $ad['description'], 0, 300),
-        'image' => collect($ad['images'])->pluck('medium')->all(),
-        'brand' => ['@type' => 'Brand', 'name' => $ad['brand']],
-        'offers' => ['@type' => 'Offer', 'price' => $ad['price'], 'priceCurrency' => 'IRR'],
-    ])
+@endsection
+
+@section('content')
+    @php
+        $metaLabels = [
+            'unpainted' => __('public.body_unpainted'), 'painted' => __('public.body_painted'),
+        ];
+        $fuelLabels = [
+            'petrol' => __('public.fuel_petrol'), 'gas' => __('public.fuel_gas'), 'hybrid' => __('public.fuel_hybrid'),
+            'diesel' => __('public.fuel_diesel'), 'phev' => __('public.fuel_phev'), 'electric' => __('public.fuel_electric'),
+            'bifuel' => __('public.fuel_bifuel'),
+        ];
+        $gearboxLabels = ['manual' => __('public.gearbox_manual'), 'automatic' => __('public.gearbox_automatic')];
+        $jsonLd = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $ad['title'],
+            'description' => mb_substr((string) $ad['description'], 0, 300),
+            'image' => collect($ad['images'])->pluck('medium')->all(),
+            'brand' => ['@type' => 'Brand', 'name' => $ad['brand']],
+            'offers' => ['@type' => 'Offer', 'price' => $ad['price'], 'priceCurrency' => 'IRR'],
+        ];
+    @endphp
     <script type="application/ld+json">@json($jsonLd)</script>
-</head>
-<body>
-<main>
-    <h1>{{ $ad['title'] }}</h1>
-    <p>
-        <span class="badge">{{ $ad['brand'] }} {{ $ad['model'] }}</span>
-        <span class="badge">سال {{ $ad['year'] }}</span>
-        <span class="badge">{{ $ad['city'] }}</span>
-        <span class="badge">{{ $ad['seller']['type'] === 'dealer' ? 'نمایشگاه' : 'شخصی' }}</span>
-        @if ($ad['seller']['is_verified'])
-            <span class="badge">تأیید‌شده</span>
-        @endif
-    </p>
-    <div class="card">
-        @if (count($ad['images']) > 0)
-            <div class="gallery">
-                @foreach ($ad['images'] as $image)
-                    <img src="{{ $image['medium'] }}" alt="{{ $ad['title'] }}" loading="lazy">
-                @endforeach
-            </div>
-        @endif
-        <p class="price">
-            @if ($ad['price_type'] === 'fixed')
-                {{ number_format((float) $ad['price']) }} تومان
-            @elseif ($ad['price_type'] === 'negotiable')
-                توافقی
-            @else
-                تماس بگیرید
-            @endif
-        </p>
-        @if ($ad['sale_type'] === 'installment')
-            <p>پیش‌پرداخت: {{ number_format((float) $ad['down_payment']) }} تومان —
-                {{ $ad['installment_count'] }} قسط {{ number_format((float) $ad['installment_amount']) }} تومانی</p>
-        @endif
-        <div class="specs">
-            <div>کارکرد: {{ number_format((float) $ad['mileage']) }} کیلومتر</div>
-            <div>وضعیت بدنه: {{ ['unpainted' => 'بدون رنگ', 'painted' => 'رنگ‌شدگی'][$ad['body_condition']] ?? $ad['body_condition'] }}</div>
-            <div>سوخت: {{ ['petrol' => 'بنزینی', 'gas' => 'دوگانه‌سوز', 'hybrid' => 'هیبریدی'][$ad['fuel_type']] ?? $ad['fuel_type'] }}</div>
-            <div>گیربکس: {{ ['manual' => 'دستی', 'automatic' => 'اتوماتیک'][$ad['gearbox']] ?? $ad['gearbox'] }}</div>
+
+    {{-- §11 — the details topbar: fixed, back + title. The heart/share pair
+        lands with the favorites system (registered deviation). --}}
+    <div class="fixed inset-x-0 top-0 z-40 bg-paper">
+        <div class="mx-auto flex h-14 max-w-[520px] items-center gap-2 px-3">
+            <a href="{{ route('ads.index') }}" data-haptic="6"
+               class="grid size-10 shrink-0 place-items-center rounded-full bg-field text-ink active:scale-95"
+               aria-label="{{ __('public.details_title') }}">
+                <x-icon name="ArrowRight" class="size-5"/>
+            </a>
+            <h1 class="truncate text-[15px] font-bold">{{ __('public.details_title') }}</h1>
         </div>
     </div>
-    <div class="card">
-        <h2>توضیحات</h2>
-        <p>{{ $ad['description'] }}</p>
-        <p>فروشنده: {{ $ad['seller']['display_name'] }} — شماره تماس پس از کلیک روی «مشاهده شماره» نمایش داده می‌شود.</p>
-        <p><button id="phone-btn" type="button">{{ __('stats.show_phone') }}</button> <strong id="phone-out"></strong></p>
-        <p>انتشار: {{ $ad['first_published_at'] ? \Illuminate\Support\Carbon::parse($ad['first_published_at'])->setTimezone('Asia/Tehran')->format('Y-m-d') : '—' }}</p>
+    <div class="h-14"></div>
+
+    {{-- §15 — the gallery with the lightbox. --}}
+    @if (count($ad['images']) > 0)
+        <x-gallery :images="$ad['images']" :alt="$ad['title']" id="ad-gallery" class="page-enter"/>
+    @endif
+
+    <div class="page-enter space-y-3 px-4 py-4">
+        {{-- §16 — the highlights grid. --}}
+        <div class="grid grid-cols-4 rounded-card bg-paper p-4 shadow-card">
+            <div class="text-center">
+                <x-icon name="XCheck" class="mx-auto size-[18px] text-sub" strokeWidth="1.7"/>
+                <div class="mt-1.5 text-[12px] font-bold tnum">{{ $ad['year'] !== null ? \App\Modules\Core\Support\Numbers\FaDigits::plain($ad['year']) : '—' }}</div>
+                <div class="text-[10px] text-dim">{{ __('public.hl_year') }}</div>
+            </div>
+            <div class="text-center">
+                <x-icon name="XCheck" class="mx-auto size-[18px] text-sub" strokeWidth="1.7"/>
+                <div class="mt-1.5 text-[12px] font-bold tnum">{{ $ad['mileage'] !== null ? \App\Modules\Core\Support\Numbers\FaDigits::format($ad['mileage']) : __('public.condition_zero') }}</div>
+                <div class="text-[10px] text-dim">{{ __('public.hl_mileage') }}</div>
+            </div>
+            <div class="text-center">
+                <x-icon name="Fuel" class="mx-auto size-[18px] text-sub" strokeWidth="1.7"/>
+                <div class="mt-1.5 truncate text-[12px] font-bold">{{ $fuelLabels[$ad['fuel_type']] ?? $ad['fuel_type'] ?? '—' }}</div>
+                <div class="text-[10px] text-dim">{{ __('public.hl_fuel') }}</div>
+            </div>
+            <div class="text-center">
+                <x-icon name="XCheck" class="mx-auto size-[18px] text-sub" strokeWidth="1.7"/>
+                <div class="mt-1.5 truncate text-[12px] font-bold">{{ $gearboxLabels[$ad['gearbox']] ?? $ad['gearbox'] ?? '—' }}</div>
+                <div class="text-[10px] text-dim">{{ __('public.hl_gearbox') }}</div>
+            </div>
+        </div>
+
+        {{-- §14 — the full price block + the installment line + the state chips. --}}
+        <div class="rounded-card bg-paper p-4 shadow-card">
+            <x-price mode="full" :type="$ad['price_type']" :price="$ad['price']"/>
+            @if ($ad['sale_type'] === 'installment')
+                <p class="mt-2 text-[13px] leading-6 text-sub">
+                    {{ __('public.down_payment_line', [
+                        'amount' => \App\Modules\Core\Support\Numbers\FaDigits::format((float) $ad['down_payment']),
+                        'count' => \App\Modules\Core\Support\Numbers\FaDigits::plain((int) $ad['installment_count']),
+                        'installment' => \App\Modules\Core\Support\Numbers\FaDigits::format((float) $ad['installment_amount']),
+                    ]) }}
+                </p>
+            @endif
+            <div class="mt-3 flex flex-wrap gap-1.5">
+                <span class="rounded-md bg-field px-2 py-0.5 text-[11px] font-bold text-sub">{{ $ad['condition'] === 'zero' ? __('public.condition_zero') : __('public.condition_used') }}</span>
+                <span class="rounded-md bg-field px-2 py-0.5 text-[11px] font-bold text-sub">{{ $metaLabels[$ad['body_condition']] ?? $ad['body_condition'] ?? __('public.not_entered') }}</span>
+            </div>
+        </div>
+
+        {{-- §16 — the spec rows. --}}
+        <div class="rounded-card bg-paper px-4 shadow-card">
+            @foreach ([
+                [__('public.row_year'), $ad['year'] !== null ? \App\Modules\Core\Support\Numbers\FaDigits::plain($ad['year']) : null],
+                [__('public.row_trim'), $ad['trim']],
+                [__('public.row_color'), $ad['color']],
+                [__('public.row_body'), $metaLabels[$ad['body_condition']] ?? null],
+                [__('public.row_city'), $ad['city']],
+                [__('public.row_sale'), $ad['sale_type'] === 'installment' ? __('public.sale_installment') : __('public.sale_cash')],
+            ] as $row)
+                <div class="flex items-center justify-between gap-3 border-b border-line/60 py-3 text-[13px] last:border-b-0">
+                    <span class="text-sub">{{ $row[0] }}</span>
+                    <span class="truncate font-bold">{{ $row[1] ?? __('public.not_entered') }}</span>
+                </div>
+            @endforeach
+        </div>
+
+        {{-- §16 — the description. --}}
+        <div class="rounded-card bg-paper p-4 shadow-card">
+            <div class="flex items-center gap-1.5 border-b border-line/60 pb-2.5">
+                <x-icon name="XCheck" class="size-4 text-green" strokeWidth="2.2"/>
+                <h2 class="text-[13px] font-bold">{{ __('public.desc_title') }}</h2>
+            </div>
+            <p class="mt-3 whitespace-pre-line text-[13px] leading-7 text-sub">{{ $ad['description'] }}</p>
+        </div>
+
+        {{-- §17 — the seller + the publish date + the phone reveal (N flow). --}}
+        <div class="rounded-card bg-paper p-4 shadow-card">
+            <div class="flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                        <span class="truncate text-[14px] font-bold">{{ $ad['seller']['display_name'] ?? '—' }}</span>
+                        @if ($ad['seller']['is_verified'])
+                            <x-verified-badge :label="__('public.verified')"/>
+                        @endif
+                    </div>
+                    <div class="mt-1 flex items-center gap-1.5">
+                        <span class="rounded-md bg-field px-2 py-0.5 text-[11px] font-bold text-sub">{{ $ad['seller']['type'] === 'dealer' ? __('public.seller_dealer') : __('public.seller_personal') }}</span>
+                        <span class="text-[11px] text-dim">{{ __('public.publish_date') }}: {{ $ad['first_published_at'] ? \App\Modules\Core\Support\Numbers\FaDigits::plain(\Illuminate\Support\Carbon::parse($ad['first_published_at'])->setTimezone('Asia/Tehran')->format('Y/m/d')) : '—' }}</span>
+                    </div>
+                </div>
+                <x-icon name="Phone" class="size-5 shrink-0 text-dim" strokeWidth="1.7"/>
+            </div>
+            <div class="mt-3">
+                <button id="phone-btn" type="button" data-haptic="8"
+                        class="flex h-[42px] w-full items-center justify-center rounded-full bg-brand text-[13.5px] font-medium text-onbrand active:bg-brand-pressed">
+                    {{ __('stats.show_phone') }}
+                </button>
+                <strong id="phone-out" class="mt-2 block text-center text-[15px] font-bold bdi"></strong>
+            </div>
+        </div>
     </div>
-    <p><a href="{{ url('/ads') }}">بازگشت به فهرست آگهی‌ها</a></p>
-</main>
-{{-- N §5.1/§6.2: the view beacon + the phone reveal (the number lives ONLY behind this endpoint) --}}
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<script>
-window.addEventListener('load', function () {
-    fetch('{{ url('/e') }}', {
-        method: 'POST',
-        keepalive: true,
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({t: 'view', ids: [{{ (int) $ad['id'] }}]})
-    });
-    var btn = document.getElementById('phone-btn');
-    if (btn) {
-        btn.addEventListener('click', function () {
-            fetch('{{ url('/ads/'.$ad['id'].'/phone') }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
-                }
-            }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
-              .then(function (data) {
-                  document.getElementById('phone-out').textContent = data.phone;
-              })
-              .catch(function (s) {
-                  document.getElementById('phone-out').textContent = s === 429
-                      ? {{ Js::from(__('stats.phone_limited')) }}
-                      : {{ Js::from(__('stats.phone_unavailable')) }};
-              });
+
+    {{-- N §5.1/§6.2 — the view beacon + the phone reveal (the number lives ONLY behind this endpoint) --}}
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script>
+    window.addEventListener('load', function () {
+        fetch({{ Js::from(url('/e')) }}, {
+            method: 'POST',
+            keepalive: true,
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({t: 'view', ids: [{{ (int) $ad['id'] }}]})
         });
-    }
-});
-</script>
-</body>
-</html>
+        var btn = document.getElementById('phone-btn');
+        if (btn) {
+            btn.addEventListener('click', function () {
+                fetch({{ Js::from(url('/ads/'.$ad['id'].'/phone')) }}, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                    }
+                }).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+                  .then(function (data) {
+                      document.getElementById('phone-out').textContent = data.phone;
+                  })
+                  .catch(function (s) {
+                      document.getElementById('phone-out').textContent = s === 429
+                          ? {{ Js::from(__('stats.phone_limited')) }}
+                          : {{ Js::from(__('stats.phone_unavailable')) }};
+                  });
+            });
+        }
+    });
+    </script>
+@endsection

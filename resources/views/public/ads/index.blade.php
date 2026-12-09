@@ -1,66 +1,77 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>فهرست آگهی‌های خودرو — دیوار خودرو</title>
-    <style>
-        body { font-family: Tahoma, 'Vazirmatn', sans-serif; margin: 0; background: #f6f7f9; color: #1b1c1e; }
-        main { max-width: 960px; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
-        .card { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
-        .card img { width: 100%; height: auto; display: block; }
-        .card .body { padding: .8rem 1rem; }
-        .card .price { color: #0a7d43; font-weight: 700; }
-        .card .meta { color: #5c6470; font-size: .85rem; margin-top: .3rem; }
-        .filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
-        .filters a { background: #fff; border-radius: 8px; padding: .4rem .8rem; font-size: .85rem; text-decoration: none; color: #0a5c9d; }
-        h1 { font-size: clamp(1.2rem, 4vw, 1.6rem); }
-    </style>
-</head>
-<body>
-<main>
-    <h1>آگهی‌های خودرو</h1>
-    <nav class="filters">
-        <a href="{{ url('/ads') }}">همه</a>
-        <a href="{{ url('/ads?brand=peugeot') }}">پژو</a>
-        <a href="{{ url('/ads?city=tehran') }}">تهران</a>
-        <a href="{{ url('/ads?condition=zero') }}">صفر</a>
-        <a href="{{ url('/ads?price_max=500000000') }}">تا ۵۰۰ میلیون</a>
-    </nav>
-    <div class="grid">
-        @forelse ($ads as $ad)
-            @php($first = $ad->images->first())
-            <a class="card" href="{{ url('/ads/'.$ad->id.'-'.(string) $ad->slug) }}">
-                @if ($first !== null)
-                    <img src="{{ \App\Modules\Ads\Support\ImageStorage::url((string) $first->path_thumb) }}" alt="{{ $ad->title }}" loading="lazy">
+@extends('layouts.app')
+
+@section('title', __('public.ads_title').' — '.__('public.home_title'))
+
+@section('content')
+    @php
+        $current = request()->query();
+        $filterLabels = [
+            'brand' => __('public.filter_brand'),
+            'condition' => __('public.row_condition'),
+            'price_min' => __('public.filter_from').' ('.__('public.filter_price').')',
+            'price_max' => __('public.filter_to').' ('.__('public.filter_price').')',
+        ];
+        $accountUrl = auth()->check() ? route('panel.home') : route('login');
+    @endphp
+
+    <x-page-header :title="__('public.ads_title')" backUrl="{{ route('welcome') }}"/>
+
+    {{-- the active-filter chips (each removes its own key from the query) --}}
+    @if (array_filter($current, static fn ($value): bool => $value !== null && $value !== ''))
+        <div class="no-scrollbar flex gap-1.5 overflow-x-auto px-4 pt-3">
+            @foreach ($filterLabels as $key => $label)
+                @if (isset($current[$key]) && $current[$key] !== '')
+                    <x-chip :active="true" :removable="true"
+                            href="{{ route('ads.index', array_diff_key($current, [$key => null])) }}">
+                        {{ $label }}
+                    </x-chip>
                 @endif
-                <div class="body">
-                    <div>{{ $ad->title }}</div>
-                    <div class="price">
-                        {{ $ad->price_type === 'fixed' ? number_format((float) $ad->price).' تومان' : ($ad->price_type === 'negotiable' ? 'توافقی' : 'تماس بگیرید') }}
-                    </div>
-                    <div class="meta">{{ $cityNames->get($ad->city_id) }} — سال {{ $ad->year }}</div>
-                </div>
-            </a>
-        @empty
-            <p>فعلاً آگهی‌ای با این فیلترها نیست.</p>
-        @endforelse
+            @endforeach
+        </div>
+    @endif
+
+    <div class="page-enter px-4 pb-5 pt-3 dark:bg-white/[0.10]">
+        <div class="mb-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <button type="button" data-sheet-open="filter-ads" data-haptic="5"
+                        class="flex h-8 items-center gap-1.5 rounded-full border border-line bg-paper px-3 text-[12px] font-medium text-ink active:bg-field">
+                    <x-icon name="SlidersHorizontal" class="size-4" strokeWidth="1.75"/>
+                    {{ __('public.filter') }}
+                </button>
+            </div>
+            <span class="text-[12px] text-dim tnum">{{ __('public.count_ads', ['n' => \App\Modules\Core\Support\Numbers\FaDigits::plain($ads->total())]) }}</span>
+        </div>
+
+        @if (count($cards) > 0)
+            <div class="grid grid-cols-2 gap-x-2 gap-y-3">
+                @foreach ($cards as $card)
+                    <x-car-card :href="route('ads.show', ['publicId' => $card['id'].'-'.$card['slug']])"
+                                :thumb="$card['thumb']" :title="$card['title']" :brandLatin="$card['brand_latin']"
+                                :meta="\App\Modules\Ads\Support\AdCardResource::meta($card)"
+                                :priceType="$card['price_type']" :price="$card['price']"
+                                :badges="\App\Modules\Ads\Support\AdCardResource::badges($card)"/>
+                @endforeach
+            </div>
+        @else
+            <div class="py-14 text-center">
+                <x-icon name="CarFront" class="mx-auto size-14 text-dim" strokeWidth="1.2"/>
+                <h3 class="mt-3 text-[15px] font-bold">{{ __('public.empty_title') }}</h3>
+                <p class="mx-auto mt-1 max-w-[280px] text-[13px] text-dim">{{ __('public.empty_sub') }}</p>
+            </div>
+        @endif
+
+        <div class="mt-4">
+            {{ $ads->links() }}
+        </div>
     </div>
-    <div style="margin-top:1.5rem">{{ $ads->links() }}</div>
-</main>
-{{-- N §5.1: the impressions beacon — one request per page load, after load --}}
-<script>
-window.addEventListener('load', function () {
-    var ids = {{ collect($ads->getCollection()->pluck('id'))->take(30)->values()->toJson() }};
-    if (ids.length === 0) return;
-    fetch('{{ url('/e') }}', {
-        method: 'POST',
-        keepalive: true,
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({t: 'imp', ids: ids})
-    });
-});
-</script>
-</body>
-</html>
+
+    @include('public._filter-sheet', ['sheetId' => 'filter-ads', 'brands' => $brands, 'filters' => $current])
+
+    <div class="h-[68px]"></div>
+    <x-navbar :items="[
+        ['icon' => 'XHome', 'label' => __('public.home_nav'), 'url' => route('welcome'), 'active' => request()->routeIs('welcome')],
+        ['icon' => 'XUser', 'label' => __('public.account'), 'url' => $accountUrl],
+    ]"/>
+
+    @include('public._beacon', ['ids' => collect($cards)->pluck('id')->take(30)->values()->all()])
+@endsection

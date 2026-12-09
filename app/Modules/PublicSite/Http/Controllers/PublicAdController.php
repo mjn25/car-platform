@@ -3,6 +3,7 @@
 namespace App\Modules\PublicSite\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Modules\Ads\Support\AdCardResource;
 use App\Modules\Ads\Support\AdPublicListing;
 use App\Modules\Ads\Support\AdPublicResource;
 use Illuminate\Contracts\View\View as ViewContract;
@@ -23,21 +24,23 @@ final class PublicAdController extends Controller
 
     public function index(Request $request): ViewContract
     {
-        $ads = AdPublicListing::query($request->only(['brand', 'city', 'condition', 'price_min', 'price_max']))
+        $filters = $request->only(['brand', 'city', 'condition', 'price_min', 'price_max']);
+
+        $ads = AdPublicListing::query($filters)
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
-        $cityIds = collect($ads->items())
-            ->map(static fn ($ad): ?int => $ad->city_id)
-            ->filter()
-            ->unique()
-            ->values()
+        $cards = collect($ads->items())
+            ->map(static fn ($ad): array => AdCardResource::from($ad))
             ->all();
-        $cityNames = $cityIds === []
-            ? collect()
-            : DB::table('cities')->whereIn('id', $cityIds)->pluck('name_fa', 'id');
 
-        return view('public.ads.index', ['ads' => $ads, 'cityNames' => $cityNames]);
+        $brands = DB::table('brands')
+            ->where('is_active', true)
+            ->orderBy('sort')
+            ->limit(8)
+            ->get(['slug', 'name_fa']);
+
+        return view('public.ads.index', ['ads' => $ads, 'cards' => $cards, 'brands' => $brands, 'filters' => $filters]);
     }
 
     public function show(string $publicId): ViewContract|RedirectResponse|Response

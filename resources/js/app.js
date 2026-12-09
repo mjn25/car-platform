@@ -1,1 +1,27 @@
 import './bootstrap';
+import { initTheme } from './design/theme';
+import { initHaptics } from './design/haptic';
+import { initSeg } from './design/seg';
+import { initBsheet } from './design/bsheet';
+import { initGallery } from './design/gallery';
+import { initShrink } from './design/shrink';
+import { bootToasts } from './design/toast';
+import { bootPriceInputs, bootSheetFilters, bootAutoSubmit, bootCounters, bootCurrencySwitch, bootShowWhen } from './design/format';
+import { bootDnd } from './design/dnd';
+import { haptic } from './design/haptic';
+
+initTheme();
+initHaptics();
+initSeg();
+initBsheet();
+initGallery();
+initShrink();
+bootToasts();
+bootPriceInputs();
+bootSheetFilters();
+bootAutoSubmit();
+bootCounters();
+bootCurrencySwitch();
+bootShowWhen();
+bootDnd();
+window.haptic = haptic;

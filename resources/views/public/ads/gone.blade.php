@@ -1,22 +1,17 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex">
-    <title>این آگهی دیگر در دسترس نیست — دیوار خودرو</title>
-    <style>
-        body { font-family: Tahoma, 'Vazirmatn', sans-serif; background: #f6f7f9; color: #1b1c1e; display: grid; place-items: center; min-height: 80vh; margin: 0; }
-        main { text-align: center; padding: 2rem; }
-        h1 { font-size: 1.3rem; }
-        a { color: #0a5c9d; }
-    </style>
-</head>
-<body>
-<main>
-    <h1>این آگهی دیگر در دسترس نیست</h1>
-    <p>آگهی مورد نظر فروخته شده یا حذف شده است و دیگر بازیابی نمی‌شود.</p>
-    <p><a href="{{ url('/ads') }}">مشاهده آگهی‌های فعلی</a></p>
-</main>
-</body>
-</html>
+@extends('layouts.app')
+
+@section('title', __('public.gone_title'))
+
+@section('content')
+    <div class="grid min-h-dvh place-items-center px-6 text-center">
+        <div>
+            <x-icon name="CarFront" class="mx-auto size-14 text-dim" strokeWidth="1.2"/>
+            <h1 class="mt-3 text-[15px] font-bold">{{ __('public.gone_title') }}</h1>
+            <p class="mx-auto mt-1 max-w-[300px] text-[13px] leading-6 text-dim">{{ __('public.gone_body') }}</p>
+            <a href="{{ route('ads.index') }}" data-haptic="6"
+               class="mt-4 inline-flex h-10 items-center rounded-full bg-brand px-5 text-[13px] font-bold text-onbrand active:bg-brand-pressed">
+                {{ __('public.gone_back') }}
+            </a>
+        </div>
+    </div>
+@endsection

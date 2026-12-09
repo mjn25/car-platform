@@ -52,4 +52,20 @@ return [
         ],
         'type_mismatch_warning' => 'اعلام نوع نادرست می‌تواند به تعلیق حساب منجر شود.',
     ],
+
+    // DS-04 §19 — the profile color palette names
+    'profile_bg' => [
+        'invalid' => 'رنگ انتخابی معتبر نیست.',
+        'blue' => 'آبی',
+        'green' => 'سبز',
+        'red' => 'سرخ',
+        'orange' => 'نارنجی',
+        'purple' => 'بنفش',
+        'teal' => 'فیروزه‌ای',
+        'yellow' => 'زرد',
+        'navy' => 'سرمه‌ای',
+        'gold' => 'طلایی',
+        'black' => 'مشکی',
+        'white' => 'سفید',
+    ],
 ];
