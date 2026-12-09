@@ -47,6 +47,19 @@ return [
             'report' => false,
         ],
 
+        // E §9.3: ad pictures, served directly by the web server from
+        // public/media (rules file: public/media/.htaccess). A failed write
+        // is an exception, so an upload never commits a row whose file is
+        // missing.
+        'public_media' => [
+            'driver' => 'local',
+            'root' => public_path('media'),
+            'url' => env('APP_URL').'/media',
+            'visibility' => 'public',
+            'throw' => true,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

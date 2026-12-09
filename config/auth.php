@@ -1,5 +1,7 @@
 <?php
 
+use App\Modules\Identity\Models\User;
+
 return [
 
     /*
@@ -53,7 +55,7 @@ return [
     |
     | If you have multiple user tables or models you may configure multiple
     | providers to represent the model / table. These providers may then
-    | be assigned to any extra authentication guards you have defined.
+    | be assigned to an extra authentication guards you have defined.
     |
     | Supported: "database", "eloquent"
     |
@@ -62,7 +64,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', App\Models\User::class),
+            'model' => env('AUTH_MODEL', User::class),
         ],
 
         // 'users' => [
