@@ -29,6 +29,50 @@ return [
         'logged_out' => 'از حساب خارج شدید.',
     ],
 
+    // DS-08 §21 — the user auth surfaces (login, OTP verify, register, status, re-acceptance)
+    'auth' => [
+        'login_title' => 'ورود / ثبت‌نام',
+        'login_heading' => 'ورود یا ساخت حساب',
+        'login_intro' => 'برای ورود یا ساخت حساب، شماره موبایل خود را وارد کنید.',
+        'phone_label' => 'شماره موبایل',
+        'phone_submit' => 'دریافت کد تأیید',
+
+        'otp_title' => 'تأیید کد',
+        'otp_heading' => 'تأیید کد پیامک‌شده',
+        'otp_sent_to' => 'کد ۶ رقمی به شماره :phone ارسال شد.',
+        'code_label' => 'کد تأیید',
+        'code_submit' => 'تأیید و ادامه',
+        'otp_edit_number' => 'ویرایش شماره یا دریافت کد جدید',
+
+        'register_title' => 'تکمیل ثبت‌نام',
+        'register_heading' => 'تکمیل ثبت‌نام',
+        'register_intro' => 'شماره موبایل شما تأیید شده است. اطلاعات حساب را تکمیل کنید.',
+        'name_label' => 'نام و نام خانوادگی (اختیاری — فقط برای حساب شخصی)',
+        'type_label' => 'نوع حساب',
+        'city_label' => 'شناسه شهر (الزامی برای کسب‌وکار؛ اختیاری برای شخصی)',
+        'business_fieldset' => 'اطلاعات کسب‌وکار — برای نمایشگاه، نمایندگی و واسطه',
+        'business_name_label' => 'نام کسب‌وکار',
+        'address_label' => 'آدرس (الزامی برای نمایشگاه و نمایندگی)',
+        'terms_list_intro' => 'نسخه‌های جاری شرایط:',
+        'version_of' => 'نسخه :version',
+        'accept_terms_label' => 'شرایط استفاده را می‌پذیرم.',
+        'accept_privacy_label' => 'سیاست حریم خصوصی را می‌پذیرم.',
+        'register_submit' => 'ثبت‌نام',
+
+        'status_title' => 'وضعیت حساب',
+        'banned_heading' => 'دسترسی این حساب مسدود شده است.',
+        'suspended_heading' => 'حساب شما موقتاً به حالت تعلیق درآمده است.',
+        'reason_label' => 'دلیل ثبت‌شده: :reason',
+        'support_line' => 'برای پیگیری با پشتیبانی تماس بگیرید.',
+
+        'accept_title' => 'به‌روزرسانی شرایط استفاده',
+        'accept_heading' => 'به‌روزرسانی شرایط استفاده',
+        'accept_intro' => 'نسخه جدیدی از شرایط منتشر شده است؛ برای ادامه باید نسخه جدید را بپذیرید.',
+        'accept_checkbox' => 'شرایط به‌روزشده را خواندم و می‌پذیرم.',
+        'accept_submit' => 'تأیید پذیرش',
+        'logout_submit' => 'خروج از حساب',
+    ],
+
     'account' => [
         // B §6.B5.8: generic message — the internal reason is not shown (open question 6)
         'inactive' => 'حساب شما در حال حاضر فعال نیست؛ برای پیگیری با پشتیبانی تماس بگیرید.',

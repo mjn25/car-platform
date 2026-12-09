@@ -1,27 +1,41 @@
-<!doctype html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>تأیید کد</title>
-</head>
-<body>
-    <main>
-        <h1>تأیید کد پیامک‌شده</h1>
-        <p>کد ۶ رقمی به شماره <strong>{{ $maskedPhone }}</strong> ارسال شد.</p>
+@extends('layouts.immersive')
 
-        @if (session('error'))
-            <p role="alert">{{ session('error') }}</p>
-        @endif
+@section('title', __('identity.auth.otp_title'))
 
-        <form method="POST" action="{{ route('auth.otp.verify') }}">
-            @csrf
-            <label for="code">کد تأیید</label>
-            <input id="code" name="code" type="text" inputmode="numeric" maxlength="10" autocomplete="one-time-code" required>
-            <button type="submit">تأیید و ادامه</button>
-        </form>
+@section('content')
+    {{-- DS-08 §21 — the OTP step; B-T15/B-T31 keep holding: only the masked
+        phone is rendered, never the full number, and the resend link keeps
+        the route('login') contract --}}
+    <div class="page-enter grid min-h-dvh place-items-center px-6">
+        <div class="w-full max-w-[360px]">
+            <div class="mb-6 grid place-items-center"><x-prozone-logo/></div>
 
-        <p><a href="{{ route('login') }}">ویرایش شماره یا دریافت کد جدید</a></p>
-    </main>
-</body>
-</html>
+            <div class="rounded-2xl bg-paper px-4 pt-[15px] pb-[7px] shadow-card">
+                <h1 class="py-[9px] text-[15px] font-bold">{{ __('identity.auth.otp_heading') }}</h1>
+                <p class="pb-1 text-[12.5px] leading-6 text-dim">
+                    {{ __('identity.auth.otp_sent_to', ['phone' => $maskedPhone]) }}
+                </p>
+
+                @if (session('error'))
+                    <p role="alert" class="mx-0 my-3 rounded-2xl bg-red-soft p-3 text-[12.5px] leading-6 text-ink">{{ session('error') }}</p>
+                @endif
+
+                <form method="POST" action="{{ route('auth.otp.verify') }}">
+                    @csrf
+                    <div class="py-[9px]">
+                        <label for="code" class="mb-2.5 block text-[12.5px] font-medium leading-[18px] text-ink">{{ __('identity.auth.code_label') }}</label>
+                        <x-input2 name="code" inputmode="numeric" maxlength="10" autocomplete="one-time-code" required/>
+                    </div>
+                    <div class="py-[9px]">
+                        <x-btn type="submit" size="md" class="w-full">{{ __('identity.auth.code_submit') }}</x-btn>
+                    </div>
+                </form>
+
+                <div class="my-1 h-px bg-line/60"></div>
+                <p class="py-[9px] text-center">
+                    <a href="{{ route('login') }}" class="text-[12.5px] leading-6 text-dim">{{ __('identity.auth.otp_edit_number') }}</a>
+                </p>
+            </div>
+        </div>
+    </div>
+@endsection
