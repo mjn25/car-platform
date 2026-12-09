@@ -274,6 +274,14 @@
 | E §۱۳.۳ ارتقا | `AdPublicResource` به شکل دقیق سند: نام‌های برند/مدل/شهر، تصاویر فقط medium/thumb، `seller {public_id, type, display_name, is_verified}` (dealer: businessName)؛ تست E-T46 به‌روز شد | E-T46 | ✅ | `AdPublicResource` |
 | فرض‌های S10 | کش رویداد‌محور AdEdited/AdBumped (بند §۱۲) فعلاً پیاده نشده — تک‌نوده و دادهٔ کم؛ صفحه‌بندی ۲۰ [فرض]؛ is_verified = verification_status==='approved' [فرض]؛ JSON-LD = Product/Offer [فرض]؛ صفحهٔ آگهی در دورهٔ بررسی ۴۰۴ موقت است (نه ۴۱۰) | — | — | — |
 
+## باگ‌فیکس BUG-01 (مرتب‌سازی روی ستون ناموجود `sort`)
+
+| استوری | شرح | وضعیت | فایل |
+|---|---|---|---|
+| BUG-01 | «خانهٔ عمومی» و «فهرست عمومی» چیپ‌های برند را با `orderBy('sort')` می‌خواندند، در حالی که ستون `sort` در قرارداد کاتالوگ D (E §۳، `d_create_catalog_tables`) تعریف نشده؛ sqlite در محیط تست این خطا را بی‌صدا نادیده می‌گرفت (رفتار رشتهٔ دابل‌کوت) و MySQL/MariaDB صفحهٔ خانه را با SQLSTATE 42S22 و خطای ۵۰۰ می‌بست — با preview روی MariaDB محلی کشف شد | ✅ | `app/Modules/PublicSite/Http/Controllers/PublicHomeController.php`، `PublicAdController.php` |
+
+> نتیجه: `orderBy('sort')` حذف شد (ترتیب طبیعی id)؛ suite ۵۳۲ سبز، Pint و PHPStan بدون خطا، صفحهٔ خانه روی MariaDB محلی 200.
+
 ## اسلایس S9 (ماژول آگهی — پاک‌سازی، نگهداری و قرارداد عمومی: US-E-17..E-21، E-T42..T48)
 
 | استوری/فلو | معیار پذیرش | تست‌ها | وضعیت | فایل |

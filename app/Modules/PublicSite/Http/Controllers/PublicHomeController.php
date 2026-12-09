@@ -35,7 +35,6 @@ final class PublicHomeController extends Controller
 
         $brands = DB::table('brands')
             ->where('is_active', true)
-            ->orderBy('sort')
             ->limit(8)
             ->get(['slug', 'name_fa']);
 
