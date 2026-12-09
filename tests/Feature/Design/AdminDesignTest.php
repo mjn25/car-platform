@@ -68,17 +68,20 @@ class AdminDesignTest extends TestCase
         $this->assertStringContainsString(__('admin.menu.ads'), $html);
     }
 
-    /** DS-T47b — DoD #5: the rebased admin views carry NO raw Persian. */
+    /** DS-T47b/T48 — DoD #5: EVERY admin view carries NO raw Persian. */
     #[Test]
     public function the_admin_views_carry_no_persian_outside_lang(): void
     {
+        $base = dirname(__DIR__, 3).'/resources/views';
         $views = [
-            'resources/views/layouts/admin.blade.php',
-            'resources/views/admin/home.blade.php',
-            'resources/views/admin/ads/index.blade.php',
+            $base.'/layouts/admin.blade.php',
+            ...glob($base.'/admin/*.blade.php'),
+            ...glob($base.'/admin/*/*.blade.php'),
         ];
-        foreach ($views as $rel) {
-            $code = (string) preg_replace('/{{--.*?--}}/s', '', (string) file_get_contents(dirname(__DIR__, 3).'/'.$rel));
+        $this->assertGreaterThan(15, count($views), 'the admin views must all be scanned');
+        foreach ($views as $path) {
+            $rel = str_replace(dirname(__DIR__, 3).'/', '', $path);
+            $code = (string) preg_replace('/{{--.*?--}}/s', '', (string) file_get_contents($path));
             preg_match('/[\x{0600}-\x{06FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $code, $m);
             $this->assertSame([], $m, "raw Persian outside lang: $rel");
         }

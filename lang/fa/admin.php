@@ -9,7 +9,20 @@ return [
     'logged_out' => 'از داشبورد خارج شدید.',
     'pending_expired' => 'مدت تأیید دومرحله‌ای تمام شد؛ دوباره وارد شوید.',
 
+    'login' => [
+        'title' => 'ورود داشبورد',
+        'heading' => 'ورود به داشبورد مدیریتی',
+        'email' => 'ایمیل',
+        'password' => 'رمز',
+        'submit' => 'ورود',
+    ],
+
     '2fa' => [
+        'confirm_button' => 'تأیید',
+        'setup_confirm_button' => 'تأیید و فعال‌سازی',
+        'secret_label' => 'راز (کد دستی):',
+        'otpauth_label' => 'نشانی otpauth:',
+        'dashboard_link' => 'رفتن به داشبورد',
         'setup_title' => 'ثبت احراز دومرحله‌ای (2FA)',
         'setup_intro' => 'برای ورود به داشبورد، احراز دومرحله‌ای اجباری است. این راز را در اپلیکیشن احرازگر (مثل Google Authenticator یا Aegis) وارد کنید:',
         'code_label' => 'کد ۶ رقمی از اپلیکیشن',
@@ -22,6 +35,8 @@ return [
     ],
 
     'password' => [
+        'confirm_label' => 'تکرار رمز جدید',
+        'save_button' => 'ذخیره',
         'title' => 'تغییر رمز',
         'current_label' => 'رمز فعلی',
         'new_label' => 'رمز جدید',
@@ -150,6 +165,7 @@ return [
 
     // C §10.14 (C11): audit log viewer
     'audit' => [
+        'jalali' => 'شمسی',
         'title' => 'لاگ حسابرسی',
         'chain_never_run' => 'وضعیت زنجیره لاگ: هنوز audit:verify اجرا نشده است.',
         'chain_ok' => 'وضعیت زنجیره لاگ: سالم (آخرین بررسی: :time UTC).',
@@ -258,6 +274,11 @@ return [
 
     // C §10.1/§10.2: the ad review queue and the ad list (slice S8)
     'ads' => [
+        'user_id' => 'شناسه کاربر',
+        'views' => 'بازدید آگهی',
+        'view_phone' => 'مشاهده شماره',
+        'show_in_results' => 'نمایش در نتایج',
+        'claimed_you' => 'شما',
         'title' => 'آگهی‌ها',
         'review_title' => 'صف بررسی آگهی',
         'review_empty' => 'آگهی‌ای در صف بررسی نیست.',
@@ -305,5 +326,24 @@ return [
         'history_title' => 'تاریخچه وضعیت‌ها',
         'private_phone' => 'تلفن تماس آگهی (خصوصی)',
         'admin_note' => 'یادداشت ادمین روی آگهی (خصوصی)',
+    ],    'orders' => [
+        'title' => 'سفارش‌ها',
+        'heading' => 'سفارش‌ها و بازپرداخت',
+        'empty' => 'سفارشی ثبت نشده است.',
+        'order_label' => 'سفارش',
+        'user_label' => 'کاربر',
+        'invoice_label' => 'فاکتور',
+        'total_label' => 'جمع',
+        'toman' => 'تومان',
+        'reauth_placeholder' => 'گذرواژهٔ فعلی (Re-auth)',
+        'reason_placeholder' => 'دلیل بازپرداخت (الزامی)',
+        'refund_button' => 'علامت بازپرداخت',
+        'status_created' => 'ایجادشده',
+        'status_pending_payment' => 'در انتظار پرداخت',
+        'status_paid' => 'پرداخت‌شده',
+        'status_failed' => 'ناموفق',
+        'status_expired' => 'منقضی',
+        'status_cancelled' => 'لغوشده',
+        'status_refunded' => 'بازپرداخت‌شده',
     ],
 ];
