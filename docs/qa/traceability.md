@@ -389,6 +389,6 @@
 | Larastan (PHPStan سطح ۶) | ✅ بدون خطا؛ در سندباکس با `--memory-limit=1G` اجرا می‌شود (افزونه turbo سازگار PHP سفارشی سندباکس نیست) |
 | Pint | ✅ بدون تفاوت (`--dirty`) |
 | `composer audit` | ✅ بدون آسیب‌پذیری |
-| `gitleaks` | ⏳ در سندباکس نصب نیست؛ پیش از push روی لپ‌تاپ اجرا شود (DoD بند ۶) |
+| `gitleaks` | ✅ v8.30.1 روی کل تاریخچه (۵۷ کامیت): بدون تراشه؛ ۵ false positive مستند در `.gitleaksignore` — پسورد قلابیِ فیکسچر تست‌های C و secret استاندارد RFC 6238 Appendix B در تست TOTP |
 | MariaDB (محلی، مسیر deb) | ✅ migrate:fresh + seeder + دود تست سرویس‌ها روی MariaDB 10.11 موفق؛ تست‌های هم‌زمانی از اسلایس‌های بعدی روی MySQL اجرا می‌شوند |
 | `.env` محلی | ✅ از قرارداد `.env.example` بازسازی شد (اسکلت خام لاراول جای آن مانده بود)؛ pepperهای dev تولید شد |
