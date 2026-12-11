@@ -100,15 +100,18 @@ final class AdminAuditTest extends TestCase
         $this->assertSame('ok', ChainStatus::last()['status']);
         $cookie->get('/admin/audit')->assertOk()->assertSee(__('admin.audit.chain_ok', ['time' => ChainStatus::last()['checked_at']]));
 
-        // simulate tampering OUTSIDE the application, then verify again
-        DB::table('audit_logs')->where('id', 1)->update(['row_hash' => str_repeat('f', 64)]);
+        // simulate tampering OUTSIDE the application, then verify again.
+        // the FIRST row id is not hardcoded: MariaDB keeps the AUTO_INCREMENT
+        // counter across rolled-back tests (sqlite resets it, MySQL does not)
+        $firstId = (int) DB::table('audit_logs')->min('id');
+        DB::table('audit_logs')->where('id', $firstId)->update(['row_hash' => str_repeat('f', 64)]);
         $exit = Artisan::call('audit:verify');
         $this->assertSame(1, $exit);
         $status = ChainStatus::last();
         $this->assertSame('broken', $status['status']);
-        $this->assertSame(1, $status['first_bad_id']);
+        $this->assertSame($firstId, $status['first_bad_id']);
 
-        $cookie->get('/admin/audit')->assertOk()->assertSee(__('admin.audit.chain_broken', ['id' => 1]));
+        $cookie->get('/admin/audit')->assertOk()->assertSee(__('admin.audit.chain_broken', ['id' => $firstId]));
     }
 
     #[Test]

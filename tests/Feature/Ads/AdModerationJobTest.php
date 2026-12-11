@@ -114,7 +114,7 @@ final class AdModerationJobTest extends TestCase
         $ad2 = $this->submittedAd();
         $ad3 = $this->submittedAd();
 
-        $this->gate->evaluateUsing = function (Ad $ad) use ($ad2): ?\App\Modules\Ads\Contracts\ModerationDecision {
+        $this->gate->evaluateUsing = function (Ad $ad) use ($ad2): ?ModerationDecision {
             if ((int) $ad->id === (int) $ad2->id) {
                 throw new \RuntimeException('simulated gate crash');
             }

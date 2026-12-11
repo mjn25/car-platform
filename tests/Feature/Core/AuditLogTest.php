@@ -103,20 +103,23 @@ final class AuditLogTest extends TestCase
         AuditLogger::record('user.login', Actor::user(1), Subject::make('user', 1));
         AuditLogger::record('user.logout', Actor::user(1), Subject::make('user', 1));
 
-        // دستکاری یک ستون در دیتابیس
-        DB::table('audit_logs')->where('id', 1)->update(['ip' => '1.2.3.4']);
+        // دستکاری یک ستون در دیتابیس — شناسهٔ ردیف اول هاردکد نیست:
+        // روی MariaDB شمارندهٔ AUTO_INCREMENT بین تست‌ها صفر نمی‌شود
+        $firstId = (int) DB::table('audit_logs')->min('id');
+        DB::table('audit_logs')->where('id', $firstId)->update(['ip' => '1.2.3.4']);
 
         $this->artisan('audit:verify')->assertExitCode(1);
 
         $output = $this->artisan('audit:verify');
-        $output->expectsOutputToContain('First mismatching row id: 1');
+        $output->expectsOutputToContain('First mismatching row id: '.$firstId);
     }
 
     #[Test]
     public function a_t11_critical_event_failure_rolls_back_the_operation(): void
     {
-        // نوشتن لاگ شکست بخورد (جدول لاگ موقتاً خارج دسترس)
-        DB::statement('ALTER TABLE audit_logs RENAME TO audit_logs_disabled');
+        // نوشتن لاگ شکست بخورد: سر زنجیره با DML حذف می‌شود (نه DDL —
+        // ALTER TABLE روی MySQL ضمنی commit می‌کند و تراکنش harness را می‌شکند)
+        DB::table('audit_chain_head')->delete();
 
         try {
             DB::transaction(function () {
@@ -138,7 +141,7 @@ final class AuditLogTest extends TestCase
     #[Test]
     public function a_t11_non_critical_event_failure_continues_with_fallback(): void
     {
-        DB::statement('ALTER TABLE audit_logs RENAME TO audit_logs_disabled');
+        DB::table('audit_chain_head')->delete();
 
         // غیربحرانی: عملیات ادامه می‌یابد و رویداد به fallback می‌رود
         DB::transaction(function () {
@@ -162,13 +165,18 @@ final class AuditLogTest extends TestCase
     #[Test]
     public function audit_replay_imports_fallback_rows_idempotently(): void
     {
-        // یک رویداد غیربحرانی به fallback می‌رود (سر زنجیره موقتاً در دسترس نیست)
-        DB::statement('ALTER TABLE audit_chain_head RENAME TO audit_chain_head_disabled');
+        // یک رویداد غیربحرانی به fallback می‌رود (سر زنجیره موقتاً در دسترس نیست؛
+        // حذف با DML نه DDL تا روی MySQL تراکنش ننشیند)
+        DB::table('audit_chain_head')->delete();
         AuditLogger::record('user.login', Actor::user(1), Subject::make('user', 1));
         $this->assertFileExists(storage_path('logs/audit-fallback.log'));
 
         // سر زنجیره برمی‌گردد (زنجیره هنوز genesis است و ردیفی ندارد)
-        DB::statement('ALTER TABLE audit_chain_head_disabled RENAME TO audit_chain_head');
+        DB::table('audit_chain_head')->insert([
+            'id' => 1,
+            'last_id' => 0,
+            'last_hash' => AuditLogger::GENESIS_HASH,
+        ]);
 
         $this->artisan('audit:replay')->assertExitCode(0);
         $this->assertSame(1, DB::table('audit_logs')->count());
