@@ -343,13 +343,15 @@ final class AdStatsTest extends AdImageTestCase
         $ad = $this->activeAd();
         DB::table('ads')->where('id', $ad->id)->update(['price' => 450000617]);
 
-        // Laravel's ValidateCsrfToken short-circuits under testing
+        // Laravel's CSRF middleware short-circuits under testing
         // (runningUnitTests), so the enforcement itself is asserted structurally:
         // the route lives in the web group whose CSRF middleware is present
+        // (Laravel 13 renamed ValidateCsrfToken to PreventRequestForgery and
+        // ships the old name only as a deprecated subclass)
         $route = app('router')->getRoutes()->getByName('ads.phone');
         $middleware = (array) $route->gatherMiddleware();
         $this->assertContains('throttle:phone-reveal', $middleware);
-        $this->assertContains('Illuminate\\Foundation\\Http\\Middleware\\ValidateCsrfToken', app(Router::class)->getMiddlewareGroups()['web']);
+        $this->assertContains('Illuminate\\Foundation\\Http\\Middleware\\PreventRequestForgery', app(Router::class)->getMiddlewareGroups()['web']);
     }
 
     #[Test]
