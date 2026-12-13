@@ -2,6 +2,23 @@
 
 use Illuminate\Support\Str;
 
+/*
+|--------------------------------------------------------------------------
+| PDO MySQL constants (PHP 8.3 / 8.4 / 8.5 compatibility)
+|--------------------------------------------------------------------------
+|
+| PHP 8.5 deprecated the global PDO::MYSQL_ATTR_* constants in favour of
+| the driver-scoped Pdo\Mysql class. The defined() guard below keeps the
+| file working on every supported PHP line: on 8.3 the class does not
+| exist yet, on 8.4 both spellings work, and on 8.5+ only the new
+| Pdo\Mysql::ATTR_SSL_CA spelling is accepted without deprecation.
+|
+*/
+
+$pdoMysqlSslCa = defined('Pdo\Mysql::ATTR_SSL_CA')
+    ? constant('Pdo\Mysql::ATTR_SSL_CA')
+    : PDO::MYSQL_ATTR_SSL_CA;
+
 return [
 
     /*
@@ -58,7 +75,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                $pdoMysqlSslCa => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 
@@ -78,7 +95,7 @@ return [
             'strict' => true,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                $pdoMysqlSslCa => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
 
@@ -120,8 +137,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | This table keeps track of all the migrations that have already run for
-    | your application. Using this information, we can determine which of
-    | the migrations on disk haven't actually been run on the database.
+    | the application. It keeps all the migrations in a file in case you
+    | need to rebuild the database later.
     |
     */
 
@@ -136,8 +153,8 @@ return [
     |--------------------------------------------------------------------------
     |
     | Redis is an open source, fast, and advanced key-value store that also
-    | provides a richer body of commands than a typical key-value system
-    | such as Memcached. You may define your connection settings here.
+    | provides a richer body of commands than a typical key-value store
+    | such as APC or Memcached. Laravel makes it easy to dig right in.
     |
     */
 
