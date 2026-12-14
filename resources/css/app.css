@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * Design system (docs/design-system.md) — the PROZONE reference values
+ * Design system (docs/design-system.md) — the reference values
  * re-expressed for the Laravel/Blade stack. DS step 1 (base):
  * fonts, tokens, dark variant, utilities, helper classes, keyframes.
  * The Persian strings live in lang/fa (DoD #5) — CSS carries none.

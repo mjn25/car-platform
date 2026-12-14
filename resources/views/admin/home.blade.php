@@ -7,7 +7,7 @@
     <header class="sticky top-0 z-30 border-b border-line bg-paper">
         <div class="flex h-12 items-center justify-between px-4">
             <span class="flex items-center gap-2">
-                <x-prozone-logo/>
+                <x-brand-mark/>
                 <span class="text-[13px] font-bold">{{ __('admin.home.title') }}</span>
             </span>
             <span class="flex items-center gap-1.5">
@@ -62,7 +62,7 @@
                     @else
                         <p class="mt-0.5 text-[11px] text-sub">{{ __('admin.home.chain_unknown') }}</p>
                     @endif
-                    <p class="mt-1 text-[11px] leading-5 text-dim tnum">{{ __('admin.home.otp_24h', ['sent' => $cards['otp_sent_24h'], 'cap' => $cards['otp_cap_hourly']]) }}</p>
+                    <p class="mt-1 text-[11px] leading-6 text-dim tnum">{{ __('admin.home.otp_24h', ['sent' => $cards['otp_sent_24h'], 'cap' => $cards['otp_cap_hourly']]) }}</p>
                 </div>
             @endif
 
@@ -118,11 +118,7 @@
                 </span>
             @endif
             @if ($admin->can('blog.view'))
-                <span class="flex min-h-14 items-center gap-3 border-b border-line/60 px-4">
-                    <x-icon name="Newspaper" class="size-5 shrink-0 text-sub"/>
-                    <span class="flex-1 truncate text-[13.5px] font-medium">{{ __('admin.menu.blog') }}</span>
-                    <x-bdg tone="off">{{ __('admin.home.soon') }}</x-bdg>
-                </span>
+                <x-menu-row icon="Newspaper" :label="__('admin.menu.blog')" :href="route('admin.blog')"/>
             @endif
             @if ($admin->can('settings.view'))
                 <x-menu-row icon="Settings" :label="__('admin.menu.settings')" :href="route('admin.settings')"/>
