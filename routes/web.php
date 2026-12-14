@@ -10,6 +10,7 @@ use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegisterController;
 use App\Modules\Identity\Http\Controllers\SessionController;
 use App\Modules\PublicSite\Http\Controllers\PublicAdController;
+use App\Modules\PublicSite\Http\Controllers\PublicBlogController;
 use App\Modules\PublicSite\Http\Controllers\PublicHomeController;
 use App\Modules\Stats\Http\Controllers\AdStatsController;
 use App\Modules\Stats\Http\Controllers\BeaconController;
@@ -38,6 +39,12 @@ Route::get('/ads', [PublicAdController::class, 'index'])->name('ads.index');
 Route::get('/ads/{publicId}', [PublicAdController::class, 'show'])->name('ads.show');
 Route::get('/sitemap.xml', [PublicAdController::class, 'sitemap']);
 Route::get('/robots.txt', [PublicAdController::class, 'robots']);
+
+// P — the public blog (US-C-27 / G): only PUBLISHED posts, a soft-deleted
+// one answers a PERMANENT 410, every other state a temporary 404 (the
+// E-T59 rule of the ads surface applies the same way)
+Route::get('/blog', [PublicBlogController::class, 'index'])->name('blog.index');
+Route::get('/blog/{slug}', [PublicBlogController::class, 'show'])->name('blog.show');
 
 // B §6.B1 (B-T27): re-acceptance of a new terms version
 // (doc route table B §5: GET/POST /terms/accept)

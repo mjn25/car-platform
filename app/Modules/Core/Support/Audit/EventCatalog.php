@@ -64,6 +64,15 @@ final class EventCatalog
         'refund.marked' => ['critical' => true, 'meta' => ['order_id', 'reason']],
         // N §8: phone-reveal abuse — NO raw phone, NO raw IP in meta
         'phone_reveal.blocked' => ['critical' => false, 'meta' => ['ad_id', 'reason']],
+        // P section 12 (US-C-27): the blog
+        'post.created' => ['critical' => false, 'meta' => []],
+        'post.updated' => ['critical' => false, 'meta' => ['fields']],
+        'post.published' => ['critical' => false, 'meta' => []],
+        'post.archived' => ['critical' => false, 'meta' => []],
+        'post.deleted' => ['critical' => false, 'meta' => []],
+        'post.restored' => ['critical' => false, 'meta' => []],
+        'blog_category.created' => ['critical' => false, 'meta' => []],
+        'blog_category.toggled' => ['critical' => false, 'meta' => ['active']],
     ];
 
     /** Banned meta keys (A §5.5). */

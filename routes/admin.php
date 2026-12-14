@@ -5,6 +5,8 @@ use App\Modules\Admin\Http\Controllers\AdminAdController;
 use App\Modules\Admin\Http\Controllers\AdminAdReviewController;
 use App\Modules\Admin\Http\Controllers\AdminAuditController;
 use App\Modules\Admin\Http\Controllers\AdminAuthController;
+use App\Modules\Admin\Http\Controllers\AdminBlogCategoryController;
+use App\Modules\Admin\Http\Controllers\AdminBlogPostController;
 use App\Modules\Admin\Http\Controllers\AdminHomeController;
 use App\Modules\Admin\Http\Controllers\AdminManagementController;
 use App\Modules\Admin\Http\Controllers\AdminOrdersController;
@@ -88,6 +90,25 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::put('/ads/{ad}', [AdminAdController::class, 'update'])->name('admin.ads.update')->middleware('admin.permission:ads.edit');
         Route::post('/ads/{ad}/suspend', [AdminAdController::class, 'suspend'])->name('admin.ads.suspend')->middleware('admin.permission:ads.suspend');
         Route::post('/ads/{ad}/unsuspend', [AdminAdController::class, 'unsuspend'])->name('admin.ads.unsuspend')->middleware('admin.permission:ads.suspend');
+
+        // P section 10.6 (US-C-27): the blog management — list with blog.view,
+        // writes with blog.write, publish/archive with blog.publish,
+        // delete/restore with blog.delete (the blogger role holds only view/write)
+        Route::get('/blog', [AdminBlogPostController::class, 'index'])->name('admin.blog')->middleware('admin.permission:blog.view');
+        Route::get('/blog/create', [AdminBlogPostController::class, 'create'])->name('admin.blog.create')->middleware('admin.permission:blog.write');
+        Route::post('/blog', [AdminBlogPostController::class, 'store'])->name('admin.blog.store')->middleware(['admin.permission:blog.write', 'throttle:20,1']);
+        Route::get('/blog/categories', [AdminBlogCategoryController::class, 'index'])->name('admin.blog.categories')->middleware('admin.permission:blog.view');
+        Route::post('/blog/categories', [AdminBlogCategoryController::class, 'store'])->name('admin.blog.categories.store')->middleware('admin.permission:blog.write');
+        Route::post('/blog/categories/{category}/toggle', [AdminBlogCategoryController::class, 'toggle'])->name('admin.blog.categories.toggle')->middleware('admin.permission:blog.write');
+        // /blog/{post} resolves inside the controller through the Blog module —
+        // no route-model binding here (module C never imports other models)
+        Route::get('/blog/{post}/edit', [AdminBlogPostController::class, 'edit'])->name('admin.blog.edit')->middleware('admin.permission:blog.view');
+        Route::get('/blog/{post}/preview', [AdminBlogPostController::class, 'preview'])->name('admin.blog.preview')->middleware('admin.permission:blog.view');
+        Route::put('/blog/{post}', [AdminBlogPostController::class, 'update'])->name('admin.blog.update')->middleware(['admin.permission:blog.write', 'throttle:20,1']);
+        Route::post('/blog/{post}/publish', [AdminBlogPostController::class, 'publish'])->name('admin.blog.publish')->middleware('admin.permission:blog.publish');
+        Route::post('/blog/{post}/archive', [AdminBlogPostController::class, 'archive'])->name('admin.blog.archive')->middleware('admin.permission:blog.publish');
+        Route::post('/blog/{post}/restore', [AdminBlogPostController::class, 'restore'])->name('admin.blog.restore')->middleware('admin.permission:blog.delete');
+        Route::delete('/blog/{post}', [AdminBlogPostController::class, 'destroy'])->name('admin.blog.destroy')->middleware('admin.permission:blog.delete');
 
         // M §7.4 — orders, manual refund (owner + Re-auth + reason) and the
         // entitlement grant/revoke with a required reason
