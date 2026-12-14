@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Ads\Support\AdCardResource;
 use App\Modules\Ads\Support\AdPublicListing;
 use App\Modules\Ads\Support\AdPublicResource;
+use App\Modules\Blog\Support\BlogPublicQuery;
 use Illuminate\Contracts\View\View as ViewContract;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -78,11 +79,16 @@ final class PublicAdController extends Controller
         $lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'];
         $lines[] = $this->urlEntry(url('/'), now('UTC'));
         $lines[] = $this->urlEntry(url('/ads'), now('UTC'));
+        $lines[] = $this->urlEntry(url('/blog'), now('UTC'));
         foreach (AdPublicListing::sitemapRows() as $row) {
             $lastmod = collect([$row->first_published_at, $row->last_activated_at, $row->bumped_at])
                 ->filter()
                 ->max();
             $lines[] = $this->urlEntry(url('/ads/'.$row->id.'-'.(string) $row->slug), $lastmod);
+        }
+        // P (US-C-27): the published blog posts ride the same sitemap
+        foreach (BlogPublicQuery::sitemapRows() as $row) {
+            $lines[] = $this->urlEntry(url('/blog/'.$row['slug']), $row['lastmod']);
         }
         $lines[] = '</urlset>';
 
