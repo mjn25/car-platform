@@ -33,7 +33,6 @@
             <x-menu-row icon="XUser" :label="__('panel.profile')" :href="route('account.profile.form')"/>
         </div>
 
-        <x-prozone-footer/>
     </div>
 
     <div class="h-[68px]"></div>

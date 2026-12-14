@@ -11,7 +11,7 @@
     <div class="page-enter px-4 pb-5 pt-3">
         {{-- §24 — six cards: the two windows side by side --}}
         <div class="grid grid-cols-3 gap-2">
-            <x-stat-card :label="__('stats.card_impressions').' (7)'":value="F::plain((int) $days7['impressions'])"/>
+            <x-stat-card :label="__('stats.card_impressions').' (7)'" :value="F::plain((int) $days7['impressions'])"/>
             <x-stat-card :label="__('stats.card_views').' (7)'" :value="F::plain((int) $days7['views'])"/>
             <x-stat-card :label="__('stats.card_phone').' (7)'" :value="F::plain((int) $days7['phone_reveals'])"/>
             <x-stat-card :label="__('stats.card_impressions').' (30)'" :value="F::plain((int) $days30['impressions'])"/>
@@ -49,7 +49,6 @@
         @endif
 
         <p class="mt-4 text-[11.5px] leading-6 text-dim">{{ __('stats.showroom_note') }}</p>
-        <x-prozone-footer/>
     </div>
 
     <div class="h-[68px]"></div>
