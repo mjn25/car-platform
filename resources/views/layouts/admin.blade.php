@@ -22,7 +22,7 @@
 <body class="admin">
     {{-- §24 — the admin shell: the same 520 container and tokens, no
         user navbar; the caller renders its own page header --}}
-    <div class="mx-auto min-h-dvh max-w-[520px] bg-cream text-ink">
+    <div class="mx-auto min-h-dvh max-w-[520px] bg-cream text-ink sm:max-w-[640px] md:max-w-3xl lg:max-w-5xl">
         @yield('adminbar')
         @yield('content')
     </div>

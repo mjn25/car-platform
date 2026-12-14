@@ -1,5 +1,5 @@
-{{-- §11 App bar (home): sticky, paper, h-12 — the PROZONE lockup on one
-    side and the theme toggle (Sun/Moon, class-strategy) on the other.
+{{-- §11 App bar (home): sticky, paper, h-12 — the neutral brand mark on
+    one side and the theme toggle (Sun/Moon, class-strategy) on the other.
     Under an admin/preview bar the caller shifts it with top-11. --}}
 <header {{ $attributes->merge(['class' => 'sticky top-0 z-30 border-b border-line bg-paper']) }}>
     <div class="flex h-12 items-center justify-between px-4">
@@ -7,7 +7,7 @@
             @isset($slot)
                 {{ $slot }}
             @else
-                <x-prozone-logo/>
+                <x-brand-mark/>
             @endisset
         </a>
         <button type="button" data-theme-toggle data-haptic="6"
