@@ -120,6 +120,12 @@ final class AdminRolesTest extends TestCase
             // S14 (M §7.4): the money side — orders, manual refund, the entitlement grant/revoke
             'admin/orders', 'admin/orders/{order}/refund',
             'admin/ads/{ad}/entitlements', 'admin/entitlements/{entitlement}/revoke',
+            // P section 10.6 (US-C-27): the blog management — every route is gated
+            'admin/blog', 'admin/blog/create', 'admin/blog/categories',
+            'admin/blog/categories/{category}/toggle', 'admin/blog/{post}',
+            'admin/blog/{post}/edit', 'admin/blog/{post}/preview',
+            'admin/blog/{post}/publish', 'admin/blog/{post}/archive',
+            'admin/blog/{post}/restore',
         ];
         $this->assertSame([], array_values(array_diff(array_keys($adminRoutes), $expected)),
             'a new admin route was added without updating the C-T31 gate scan');
@@ -167,7 +173,7 @@ final class AdminRolesTest extends TestCase
         ]);
         $admin->assignRole($roleName);
 
-        return $admin;
+        return $admin->fresh();
     }
 
     private function loginSession(Admin $admin): string

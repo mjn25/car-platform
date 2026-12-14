@@ -66,6 +66,11 @@ Schedule::command('subscriptions:tick')
     ->hourly()
     ->withoutOverlapping();
 
+// ---- P (blog): the scheduled publishing (US-C-27) ----
+Schedule::command('blog:publish-scheduled')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // ---- N §11: the dedupe ledger ----
 Schedule::command('stats:purge-dedupe')
     ->hourly()

@@ -62,7 +62,7 @@
                 <span class="text-[12px] text-dim tnum">{{ __('public.count_ads', ['n' => App\Modules\Core\Support\Numbers\FaDigits::plain($counts['all'])]) }}</span>
             </div>
             @if (count($cards) > 0)
-                <div class="grid grid-cols-2 gap-x-2 gap-y-3">
+                <div class="grid grid-cols-2 gap-x-2 gap-y-3 sm:gap-x-3 md:grid-cols-3 lg:grid-cols-4">
                     @foreach ($cards as $card)
                         <x-car-card :href="route('ads.show', ['publicId' => $card['id'].'-'.$card['slug']])"
                                     :thumb="$card['thumb']" :title="$card['title']" :brandLatin="$card['brand_latin']"
@@ -92,16 +92,18 @@
 
     @include('public._filter-sheet', ['sheetId' => 'filter-home', 'brands' => $brands, 'filters' => $filters])
 
-    {{-- §10 — the navbar; guests get the login link as their account item. --}}
+    {{-- §10 — the navbar; the blog joins the home and the account. --}}
     <div class="h-[68px]"></div>
     @auth
         <x-navbar :items="[
             ['icon' => 'XHome', 'label' => __('public.home_nav'), 'url' => route('welcome'), 'active' => true],
+            ['icon' => 'Newspaper', 'label' => __('blog.public.nav'), 'url' => route('blog.index')],
             ['icon' => 'XUser', 'label' => __('public.account'), 'url' => route('panel.home')],
         ]"/>
     @else
         <x-navbar :items="[
             ['icon' => 'XHome', 'label' => __('public.home_nav'), 'url' => route('welcome'), 'active' => true],
+            ['icon' => 'Newspaper', 'label' => __('blog.public.nav'), 'url' => route('blog.index')],
             ['icon' => 'XUser', 'label' => __('public.account'), 'url' => route('login')],
         ]"/>
     @endauth

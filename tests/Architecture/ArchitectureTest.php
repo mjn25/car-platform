@@ -11,7 +11,13 @@ class ArchitectureTest extends TestCase
     private const FORCE_DELETE_ALLOWED_DIRS = ['app/Modules/Legal/Purgers', 'app/Modules/Ads/Support/AdPurger.php'];
 
     /** Bladeهایی که اجازه‌ی {!! دارند: فقط خروجی Markdown-رندرشده (بدون HTML خام؛ html_input=strip). */
-    private const RAW_BLADE_ALLOWED = ['resources/views/terms/page.blade.php'];
+    // the terms markdown render AND the blog body render are the only raw
+    // echoes — both are the SANITIZED league/commonmark output (strip + unsafe links off)
+    private const RAW_BLADE_ALLOWED = [
+        'resources/views/terms/page.blade.php',
+        'resources/views/public/blog/show.blade.php',
+        'resources/views/admin/blog/preview.blade.php',
+    ];
 
     /** فایل‌های مجاز برای نویسه‌ی فارسی در کد. */
     private const PERSIAN_ALLOWED = ['app/Modules/Core/Support/Normalizer.php'];

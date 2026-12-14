@@ -33,7 +33,7 @@
     {{-- §11 — the details topbar: fixed, back + title. The heart/share pair
         lands with the favorites system (registered deviation). --}}
     <div class="fixed inset-x-0 top-0 z-40 bg-paper">
-        <div class="mx-auto flex h-14 max-w-[520px] items-center gap-2 px-3">
+        <div class="mx-auto flex h-14 max-w-[720px] items-center gap-2 px-3">
             <a href="{{ route('ads.index') }}" data-haptic="6"
                class="grid size-10 shrink-0 place-items-center rounded-full bg-field text-ink active:scale-95"
                aria-label="{{ __('public.details_title') }}">

@@ -42,7 +42,6 @@
             <x-menu-row icon="XUser" :label="__('panel.profile')" :href="route('showroom.profile')"/>
         </div>
 
-        <x-prozone-footer/>
     </div>
 
     <div class="h-[68px]"></div>

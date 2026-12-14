@@ -22,7 +22,7 @@
     </script>
 </head>
 <body class="immersive">
-    <div class="mx-auto min-h-dvh max-w-[520px] bg-cream text-ink">
+    <div class="mx-auto min-h-dvh max-w-[520px] bg-cream text-ink sm:max-w-[640px] md:max-w-3xl lg:max-w-5xl">
         @yield('content')
     </div>
     <x-toast/>

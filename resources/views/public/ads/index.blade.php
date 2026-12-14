@@ -43,7 +43,7 @@
         </div>
 
         @if (count($cards) > 0)
-            <div class="grid grid-cols-2 gap-x-2 gap-y-3">
+            <div class="grid grid-cols-2 gap-x-2 gap-y-3 sm:gap-x-3 md:grid-cols-3 lg:grid-cols-4">
                 @foreach ($cards as $card)
                     <x-car-card :href="route('ads.show', ['publicId' => $card['id'].'-'.$card['slug']])"
                                 :thumb="$card['thumb']" :title="$card['title']" :brandLatin="$card['brand_latin']"
@@ -70,6 +70,7 @@
     <div class="h-[68px]"></div>
     <x-navbar :items="[
         ['icon' => 'XHome', 'label' => __('public.home_nav'), 'url' => route('welcome'), 'active' => request()->routeIs('welcome')],
+        ['icon' => 'Newspaper', 'label' => __('blog.public.nav'), 'url' => route('blog.index')],
         ['icon' => 'XUser', 'label' => __('public.account'), 'url' => $accountUrl],
     ]"/>
 

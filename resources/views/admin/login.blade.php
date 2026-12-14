@@ -7,7 +7,7 @@
         auth contracts (session error/status roles, the POST route) stay --}}
     <div class="page-enter grid min-h-dvh place-items-center px-6">
         <div class="w-full max-w-[360px]">
-            <div class="mb-6 grid place-items-center"><x-prozone-logo/></div>
+            <div class="mb-6 grid place-items-center"><x-brand-mark/></div>
 
             <div class="rounded-2xl bg-paper px-4 pt-[15px] pb-[7px] shadow-card">
                 <h1 class="py-[9px] text-[15px] font-bold">{{ __('admin.login.heading') }}</h1>
