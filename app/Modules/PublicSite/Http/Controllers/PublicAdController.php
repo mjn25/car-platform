@@ -25,7 +25,7 @@ final class PublicAdController extends Controller
 
     public function index(Request $request): ViewContract
     {
-        $filters = $request->only(['brand', 'city', 'condition', 'price_min', 'price_max']);
+        $filters = $request->only(['brand', 'city', 'condition', 'price_min', 'price_max', 'search']);
 
         $ads = AdPublicListing::query($filters)
             ->paginate(self::PER_PAGE)

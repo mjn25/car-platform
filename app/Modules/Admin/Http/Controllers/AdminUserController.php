@@ -13,11 +13,13 @@ use App\Modules\Core\Support\Phone;
 use App\Modules\Core\Support\Settings\Settings;
 use App\Modules\Identity\Contracts\UserDirectory;
 use App\Modules\Identity\Contracts\UserRecord;
+use App\Modules\Identity\Support\AdminUserCreation;
 use App\Modules\Identity\Support\UserAdminQuery;
 use App\Modules\Identity\Support\UserAdminService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -29,10 +31,47 @@ use RuntimeException;
  * timeline (users.view_timeline) shows audit rows WITHOUT IP/UA and logs
  * admin.viewed_user_timeline. Internal notes (notes.write) are append-only
  * and never shown to end users.
+ *
+ * US-ADM-02: an admin with users.create opens an account for someone who
+ * cannot run the OTP flow — the write rides Identity's AdminUserCreation
+ * (one transaction, verified phone, critical audit).
  */
 final class AdminUserController extends Controller
 {
     private const PER_PAGE = 25;
+
+    /** US-ADM-02: the manual account creation form. */
+    public function create(Request $request): View
+    {
+        return view('admin.users.create', [
+            'types' => __('identity.registration.types'),
+            'cities' => DB::table('cities')->where('is_active', true)->orderBy('id')->get(['id', 'name_fa']),
+        ]);
+    }
+
+    /** US-ADM-02: store the manually created account. */
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'phone' => ['required', 'string', 'max:20'],
+            'type' => ['required', 'string'],
+            'name' => ['nullable', 'string', 'max:80'],
+            'business_name' => ['nullable', 'string', 'max:120'],
+            'address' => ['nullable', 'string', 'max:300'],
+            'city_id' => ['nullable', 'integer', 'min:1'],
+        ]);
+
+        try {
+            $result = AdminUserCreation::create((int) $this->admin($request)->id, $validated);
+        } catch (RuntimeException $e) {
+            // the message key of Identity's admin_create lang section
+            return back()->withInput()->with('error', __($e->getMessage()));
+        }
+
+        return redirect()
+            ->route('admin.users.file', ['publicId' => $result['user']->public_id])
+            ->with('status', __('admin.users.create.created'));
+    }
 
     public function index(Request $request): View
     {
