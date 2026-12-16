@@ -399,8 +399,10 @@ final class PackagePaymentsTest extends AdImageTestCase
         AdService::bump(Ad::query()->findOrFail($ad->id), (int) $this->user->id);
         $this->assertSame(99, CreditService::balance((int) $this->user->id));
 
-        // drain the ledger → the next bump refuses with the clear message
-        DB::table('credit_ledger')->truncate();
+        // drain the ledger → the next bump refuses with the clear message.
+        // delete() not truncate(): TRUNCATE is an implicit commit on MySQL and
+        // would break the harness transaction's savepoints (US-UPG-02)
+        DB::table('credit_ledger')->delete();
         $this->expectException(AdSubmitException::class);
         AdService::bump(Ad::query()->findOrFail($ad->id), (int) $this->user->id);
     }

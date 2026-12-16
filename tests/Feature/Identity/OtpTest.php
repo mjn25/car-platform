@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\FakeSmsDriver;
 use Tests\TestCase;
@@ -180,8 +181,9 @@ final class OtpTest extends TestCase
         Settings::set('otp.global_max_send_per_hour', 10, 1, 'کاهش سقف کل برای آزمون محدودیت');
 
         // ده ارسال در ساعت گذشته با شماره‌های مختلف (خارج از پنجره دقیقه)
+        // ۱۱ رقم برای هر شماره — char(11) روی MySQL حالت strict دارد
         for ($i = 1; $i <= 10; $i++) {
-            $this->insertRow('0935000000'.$i, '203.0.113.9', 2);
+            $this->insertRow('09350000'.sprintf('%03d', $i), '203.0.113.9', 2);
         }
 
         try {
@@ -222,7 +224,7 @@ final class OtpTest extends TestCase
         $code = $this->sms->lastCode();
 
         $row = DB::table('otp_codes')->first();
-        $columns = collect(DB::select('PRAGMA table_info(otp_codes)'))->pluck('name');
+        $columns = collect(Schema::getColumnListing('otp_codes'));
         $this->assertFalse($columns->contains('code'));
         $this->assertTrue($columns->contains('code_hash'));
 

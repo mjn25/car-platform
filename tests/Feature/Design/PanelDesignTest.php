@@ -51,8 +51,9 @@ class PanelDesignTest extends AdImageTestCase
         $this->assertStringContainsString('rounded-full bg-red', $menu);
         $this->assertStringContainsString('m15 18-6-6 6-6', $menu); // the chevron glyph
 
-        $footer = Blade::render('<x-prozone-footer/>');
-        $this->assertStringContainsString('mt-10 pb-2 text-center text-[12px] text-dim', $footer);
+        $mark = Blade::render('<x-brand-mark/>');
+        $this->assertStringContainsString(\__('public.home_title'), $mark);
+        $this->assertStringContainsString('bg-brand text-onbrand', $mark);
     }
 
     /** DS-T33 — DoD #5: the migrated panel views carry NO raw Persian. */
