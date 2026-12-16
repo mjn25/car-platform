@@ -7,6 +7,7 @@ use App\Modules\Ads\Support\ImageCapabilities;
 use App\Modules\Core\Support\Settings\Settings;
 use finfo;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -393,8 +394,19 @@ final class AdImageUploadTest extends AdImageTestCase
         $this->setSetting('ads.min_images', 2);
         $ad = $this->activeAd(2);
 
-        // the row insert fails INSIDE the upload transaction
-        DB::unprepared("CREATE TRIGGER refuse_image BEFORE INSERT ON ad_images BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
+        // the row insert fails INSIDE the upload transaction.
+        // on MariaDB/MySQL a trigger is DDL and implicitly commits, so that
+        // driver steps OUT of the RefreshDatabase transaction and re-freshes
+        // the throwaway database afterwards; sqlite DDL is transactional and
+        // needs none of that (US-UPG-02).
+        $mysql = DB::connection()->getDriverName() === 'mysql';
+        if ($mysql) {
+            DB::connection()->commit(); // release the harness wrap
+        }
+
+        DB::unprepared($mysql
+            ? "CREATE TRIGGER refuse_image BEFORE INSERT ON ad_images FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='simulated failure'"
+            : "CREATE TRIGGER refuse_image BEFORE INSERT ON ad_images BEGIN SELECT RAISE(ABORT, 'simulated failure'); END");
 
         try {
             $this->withoutExceptionHandling()
@@ -409,6 +421,13 @@ final class AdImageUploadTest extends AdImageTestCase
         $this->assertDatabaseHas('ads', ['id' => $ad->id, 'status' => Ad::STATUS_ACTIVE]); // T12 rolled back too
         $this->assertSame(0, DB::table('ad_revisions')->count());
         $this->assertDatabaseMissing('audit_logs', ['event_type' => 'ad.edited', 'subject_id' => $ad->id]);
+
+        if ($mysql) {
+            DB::unprepared('DROP TRIGGER IF EXISTS refuse_image');
+            Artisan::call('migrate:fresh', ['--force' => true]); // the committed leftovers must not leak into the next test
+        } else {
+            DB::unprepared('DROP TRIGGER refuse_image');
+        }
     }
 
     private function bindCapabilities(bool $webpEncode = true, bool $webpDecode = true): void

@@ -111,12 +111,16 @@ final class AdminRolesTest extends TestCase
             'admin/users/{publicId}/notes', 'admin/users/{publicId}/suspend',
             'admin/users/{publicId}/unsuspend', 'admin/users/{publicId}/ban',
             'admin/users/{publicId}/type',
+            // US-ADM-02: the manual account creation (users.create)
+            'admin/users/create',
             // C §10.1/§10.2 (S8): the ad review queue and the ad list
             'admin/ads/review', 'admin/ads/review/{ad}',
             'admin/ads/review/{ad}/approve', 'admin/ads/review/{ad}/reject',
             'admin/ads/review/{ad}/release',
             'admin/ads', 'admin/ads/{ad}', 'admin/ads/{ad}/edit',
             'admin/ads/{ad}/suspend', 'admin/ads/{ad}/unsuspend',
+            // US-ADM-01: an admin opens an ad on behalf of a user (ads.create_for_user)
+            'admin/ads/create',
             // S14 (M §7.4): the money side — orders, manual refund, the entitlement grant/revoke
             'admin/orders', 'admin/orders/{order}/refund',
             'admin/ads/{ad}/entitlements', 'admin/entitlements/{entitlement}/revoke',
