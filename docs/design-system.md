@@ -217,7 +217,7 @@
 - `whileTap: 0.98` → `active:scale-[0.98]` (کارت لیست 0.985، قلب ردیفی 0.8 با transition-scale، ShareBtn 0.85) — همان جدول active اسکیل مرجع (95 رایج · 0.97 · 0.96 · 0.98 · 0.985 · 0.99 · 90).
 - Seg: پیل سفید با `transition-transform duration-200 ease-out` (بدون layoutId — همان ضدپرش) · حرکت RTL با `translateX(-idx*100%)` و `insetInlineStart:4px` — JS فقط `style` را می‌چیند (`design/seg.js`، ~۱۲ خط).
 - duration ها: 200 (rotate شورون/سوییچ‌ها) · 300 (آکاردئون/موفقیت) · 1000 (تایمر رمز — linear) · 350 (دیل جستجو).
-- Skeleton: کلاس `.skel` — `shimmer 1.4s infinite linear`، گرادیان ۲۰۰٪، radius 12.
+- Skeleton: کلاس `.skel` — `shimmer 1.4s infinite linear`، گرادیان \u0032\u0030\u0030٪، radius 12.
 - اسکرول هوم (فشرده‌سازی اپ‌بار): `design/shrink.js` با rAF، پیشرفت `p=min(1,y/120)` — لوگو ۸۴→۵۶px، پدینگ ۱۲→۴px، تیتر ۱۷→۱۵٫۵ (lh ۲۸→۲۴)، شعار ۱۱٫۸۷۵→۱۰٫۴۵، توضیحات ۱۱٫۵→۱۰٫۱۲ — همان اعداد مرجع.
 
 ## ۹) اجزای پایه — Blade components در `resources/views/x/`
@@ -312,7 +312,7 @@ Input2 با `border border-line bg-transparent` (بدون بستر خاکستر�
 - اسلایدها: `aspect-[4/3] w-[91%] shrink-0 ps-4` (PEEK=0.91) · قاب `rounded-2xl bg-field` · snap: `.snapx` + `.no-scrollbar` · dir=rtl
 - فلش‌ها (dir=ltr): `size-7 rounded-full bg-scrim text-white` + Chevron 16px — چپ=بعدی، راست=قبلی
 - شمارنده: `bottom-3 left-[calc(9%+28px)] rounded-full bg-scrim px-2.5 py-1 text-[12px] font-bold text-white tnum` (فارسی «۱/۱۲» — FaDigits)
-- لایت‌باکس: `fixed inset-0 z-[80] bg-black` · شمارنده بالا-چپ ۱۴ bold white/90 · بستن `size-10 rounded-full bg-scrim` · درگ عمودی بستن (`offset.y>120` در gallery.js) · نوار بندانگشتی `size-14 rounded-lg border-2` فعال `border-brand`/خاموش `border-transparent opacity-60` (p-3 gap-2)
+- لایت‌باکس: `fixed inset-0 z-[80] bg-black` · شمارنده بالا-چپ \u0031\u0034 bold white/90 · بستن `size-10 rounded-full bg-scrim` · درگ عمودی بستن (`offset.y>120` در gallery.js) · نوار بندانگشتی `size-14 rounded-lg border-2` فعال `border-brand`/خاموش `border-transparent opacity-60` (p-3 gap-2)
 - تصاویر از `ImageStorage::url` (کش immutable هاست) — srcset نسخه‌ها طبق K
 
 ## ۱۶) آکاردئون مشخصات (`x-spec-accordion`) + جزئیات
