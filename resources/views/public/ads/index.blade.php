@@ -10,6 +10,7 @@
             'condition' => __('public.row_condition'),
             'price_min' => __('public.filter_from').' ('.__('public.filter_price').')',
             'price_max' => __('public.filter_to').' ('.__('public.filter_price').')',
+            'search' => __('public.home_search_ph'),
         ];
         $accountUrl = auth()->check() ? route('panel.home') : route('login');
     @endphp
@@ -31,6 +32,23 @@
     @endif
 
     <div class="page-enter px-4 pb-5 pt-3 dark:bg-white/[0.10]">
+        <form method="GET" action="{{ route('ads.index') }}"
+              class="mb-3 flex items-center gap-2 rounded-2xl bg-paper p-2 shadow-card ring-1 ring-line">
+            @foreach (array_diff_key($current, ['search' => null]) as $keepKey => $keepValue)
+                @if ($keepValue !== null && $keepValue !== '')
+                    <input type="hidden" name="{{ $keepKey }}" value="{{ $keepValue }}">
+                @endif
+            @endforeach
+            <x-icon name="XSearch" class="size-4 shrink-0 text-dim" strokeWidth="1.75"/>
+            <input type="search" name="search" value="{{ $current['search'] ?? '' }}"
+                   placeholder="{{ __('public.home_search_ph') }}"
+                   class="h-9 min-w-0 flex-1 bg-transparent px-1 text-[13px] text-ink outline-none placeholder:text-dim"/>
+            <button type="submit" data-haptic="6"
+                    class="h-9 shrink-0 rounded-xl bg-brand px-4 text-[12.5px] font-bold text-onbrand active:bg-brand-pressed">
+                {{ __('public.home_search_btn') }}
+            </button>
+        </form>
+
         <div class="mb-3 flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <button type="button" data-sheet-open="filter-ads" data-haptic="5"
