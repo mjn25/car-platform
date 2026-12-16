@@ -38,7 +38,7 @@ return [
     'ads_title' => 'آگهی‌های خودرو',
     'chip_clear' => 'حذف :label',
 
-    'details_title' => 'جزیات آگهی',
+    'details_title' => 'جزئیات آگهی',
     'open_gallery' => 'نمایش تصویر بزرگ',
     'gallery_prev' => 'تصویر قبلی',
     'gallery_next' => 'تصویر بعدی',
