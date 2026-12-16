@@ -49,6 +49,13 @@ final class AdPublicListing
         if (is_string($filters['condition'] ?? null) && in_array($filters['condition'], ['used', 'zero'], true)) {
             $query->where('condition', (string) $filters['condition']);
         }
+        // US-ADM-03 (the owner wireframe): the free-text title search of the
+        // home hero — escaped, matched against the title and the slug
+        if (is_string($filters['search'] ?? null) && trim($filters['search']) !== '') {
+            $term = str_replace(['%', '_'], ['\%', '\_'], trim((string) $filters['search']));
+            $query->where(static fn ($w) => $w->where('title', 'like', '%'.$term.'%')
+                ->orWhere('slug', 'like', '%'.$term.'%'));
+        }
         if (is_numeric($filters['price_min'] ?? null)) {
             $query->where('price', '>=', (int) $filters['price_min']);
         }

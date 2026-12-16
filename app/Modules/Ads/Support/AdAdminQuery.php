@@ -17,6 +17,26 @@ final class AdAdminQuery
 {
     private function __construct() {}
 
+    /**
+     * The enum option lists of the ad form (US-ADM-01): module C renders
+     * and validates them through this seam WITHOUT importing the Ads
+     * models — the same C-T23 rule as the page reads.
+     *
+     * @return array{calendars: list<string>, conditions: list<string>, fuel_types: list<string>, gearboxes: list<string>, body_conditions: list<string>, sale_types: list<string>, price_types: list<string>}
+     */
+    public static function formEnums(): array
+    {
+        return [
+            'calendars' => Ad::CALENDARS,
+            'conditions' => Ad::CONDITIONS,
+            'fuel_types' => Ad::FUEL_TYPES,
+            'gearboxes' => Ad::GEARBOXES,
+            'body_conditions' => Ad::BODY_CONDITIONS,
+            'sale_types' => Ad::SALE_TYPES,
+            'price_types' => Ad::PRICE_TYPES,
+        ];
+    }
+
     /** The C1 queue: ONLY pending_review + review_mode=manual, oldest first.
      *
      * @return Collection<int, Ad>

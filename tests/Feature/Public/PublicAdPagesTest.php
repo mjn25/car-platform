@@ -165,4 +165,51 @@ final class PublicAdPagesTest extends AdImageTestCase
         $this->assertStringContainsString('Disallow: /admin', $robots);
         $this->assertStringContainsString('sitemap.xml', $robots);
     }
+
+    #[Test]
+    public function us_adm_03_the_listing_search_matches_the_title(): void
+    {
+        $a = $this->activeAd();
+        $b = $this->activeAd();
+        DB::table('ads')->where('id', $a->id)->update([
+            'title' => 'پژو ۲۰۶ پانوراما',
+            'slug' => 'peugeot-206-panorama',
+        ]);
+        $a = $a->fresh(); // the canonical URL rides the stored slug
+        Auth::logout();
+
+        $this->get('/ads?search='.urlencode('پانوراما'))->assertOk()
+            ->assertSee($this->canonical($a), false)
+            ->assertDontSee($this->canonical($b), false);
+
+        // a LIKE wildcard input stays literal — no wildcard leak, page 200
+        $this->get('/ads?search='.urlencode('%'))->assertOk();
+    }
+
+    #[Test]
+    public function us_adm_03_the_home_hero_renders_the_search_and_six_categories(): void
+    {
+        // the catalog of this TestCase carries ONE brand — the hero wants SIX tiles
+        for ($i = 2; $i <= 6; $i++) {
+            DB::table('brands')->insert([
+                'name_fa' => 'برند '.$i,
+                'name_en' => 'Brand '.$i, 'slug' => 'brand-'.$i, 'is_active' => true,
+            ]);
+        }
+
+        Auth::logout();
+        $page = $this->get('/')->assertOk();
+
+        // the wireframe: the big search box and the six-category section
+        $page->assertSee(__('public.home_search_ph'), false);
+        $page->assertSee(__('public.home_categories'), false);
+        $page->assertSee(__('public.home_search_btn'), false);
+
+        // the six leading active brands render as tiles linking the brand-filtered listing
+        $brandSlugs = DB::table('brands')->where('is_active', true)->orderBy('id')->limit(6)->pluck('slug')->all();
+        $this->assertCount(6, $brandSlugs);
+        foreach ($brandSlugs as $slug) {
+            $page->assertSee('brand='.$slug, false);
+        }
+    }
 }

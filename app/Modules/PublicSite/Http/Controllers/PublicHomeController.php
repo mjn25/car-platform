@@ -38,10 +38,19 @@ final class PublicHomeController extends Controller
             ->limit(8)
             ->get(['slug', 'name_fa']);
 
+        // US-ADM-03 (the owner wireframe): the SIX car categories of the hero —
+        // the six leading active brands as tiles, Gemini-style
+        $categories = DB::table('brands')
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->limit(6)
+            ->get(['slug', 'name_fa', 'name_en']);
+
         return view('public.home', [
             'cards' => $cards,
             'counts' => $counts,
             'brands' => $brands,
+            'categories' => $categories,
             'filters' => $filters,
             'activeFilters' => count(array_filter($filters, static fn ($value): bool => $value !== null && $value !== '')),
         ]);

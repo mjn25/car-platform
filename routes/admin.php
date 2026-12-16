@@ -64,6 +64,9 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::post('/settings', [AdminSettingsController::class, 'save'])->name('admin.settings.save')->middleware(['admin.permission:settings.edit', 'throttle:20,1']);
 
         // C §10.3 (C5): users — list/file with users.view; section gates separately
+        // US-ADM-02: manual account creation with users.create
+        Route::get('/users/create', [AdminUserController::class, 'create'])->name('admin.users.create')->middleware('admin.permission:users.create');
+        Route::post('/users/create', [AdminUserController::class, 'store'])->name('admin.users.store')->middleware(['admin.permission:users.create', 'throttle:20,1']);
         Route::get('/users', [AdminUserController::class, 'index'])->name('admin.users')->middleware('admin.permission:users.view');
         Route::get('/users/{publicId}', [AdminUserController::class, 'file'])->name('admin.users.file')->middleware('admin.permission:users.view');
         Route::get('/users/{publicId}/timeline', [AdminUserController::class, 'timeline'])->name('admin.users.timeline')->middleware('admin.permission:users.view_timeline');
@@ -84,6 +87,9 @@ Route::prefix('admin')->middleware(['admin.ip_allowlist'])->group(function (): v
         Route::post('/ads/review/{ad}/reject', [AdminAdReviewController::class, 'reject'])->name('admin.ads.review.reject')->middleware('admin.permission:ads.review');
         Route::post('/ads/review/{ad}/release', [AdminAdReviewController::class, 'release'])->name('admin.ads.review.release')->middleware('admin.permission:ads.review');
 
+        // US-ADM-01: an admin opens an ad ON BEHALF of a user (ads.create_for_user)
+        Route::get('/ads/create', [AdminAdController::class, 'create'])->name('admin.ads.create')->middleware('admin.permission:ads.create_for_user');
+        Route::post('/ads/create', [AdminAdController::class, 'store'])->name('admin.ads.store')->middleware(['admin.permission:ads.create_for_user', 'throttle:20,1']);
         Route::get('/ads', [AdminAdController::class, 'index'])->name('admin.ads')->middleware('admin.permission:ads.view');
         Route::get('/ads/{ad}', [AdminAdController::class, 'show'])->name('admin.ads.show')->middleware('admin.permission:ads.view');
         Route::get('/ads/{ad}/edit', [AdminAdController::class, 'edit'])->name('admin.ads.edit')->middleware('admin.permission:ads.edit');

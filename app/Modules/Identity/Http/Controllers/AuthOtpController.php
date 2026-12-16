@@ -82,12 +82,16 @@ final class AuthOtpController extends Controller
         $user = User::withTrashed()->where('phone', $phone)->first();
 
         // unknown number → registration flow; the verified phone waits in
-        // the session until the register form consumes it
+        // the session until the register form consumes it. The user lands
+        // DIRECTLY on the registration form (BUG-02: sending them back to
+        // /login left them in a loop — the phone form again with a verified
+        // banner and no link to /register/complete, so a new number could
+        // never finish signing up).
         if ($user === null) {
             AuthFlow::putVerifiedPhone($request->session(), $phone);
 
             return redirect()
-                ->route('login')
+                ->route('register.complete.form')
                 ->with('status', __('identity.flow.phone_verified'));
         }
 

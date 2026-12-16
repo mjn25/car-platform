@@ -119,13 +119,31 @@ final class AuthOtpFlowTest extends TestCase
 
         $response = $this->post(route('auth.otp.verify'), ['code' => $code]);
 
-        $response->assertRedirect(route('login'));
+        // BUG-02 regression: the verified new phone lands DIRECTLY on the
+        // registration form — never back on the phone-entry loop
+        $response->assertRedirect(route('register.complete.form'));
         $response->assertSessionHas('reg.phone_verified');
         $response->assertSessionMissing('otp.phone');
         $this->assertGuest();
 
+        $response->assertSessionHas('status', __('identity.flow.phone_verified'));
+
         // کاربر هنوز ساخته نشده است (استوری بعدی)
         $this->assertDatabaseMissing('users', ['phone' => '09129999999']);
+    }
+
+    #[Test]
+    public function bug_02_new_phone_loop_reaches_the_registration_form_end_to_end(): void
+    {
+        // the owner-reported loop: send → verify → the NEXT page must be the
+        // registration form (status 200), not the phone entry again
+        $this->post('/auth/otp/send', ['phone' => '09128888888']);
+        $this->post(route('auth.otp.verify'), ['code' => $this->sms->lastCode()])
+            ->assertRedirect(route('register.complete.form'));
+
+        $this->get(route('register.complete.form'))
+            ->assertOk()
+            ->assertSee(__('identity.auth.register_heading'), false);
     }
 
     #[Test]

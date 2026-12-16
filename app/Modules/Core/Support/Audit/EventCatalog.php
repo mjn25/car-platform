@@ -73,6 +73,9 @@ final class EventCatalog
         'post.restored' => ['critical' => false, 'meta' => []],
         'blog_category.created' => ['critical' => false, 'meta' => []],
         'blog_category.toggled' => ['critical' => false, 'meta' => ['active']],
+        // US-ADM-01/02: the admin acts on behalf of a user (ads.create_for_user / users.create)
+        'ad.created_by_admin' => ['critical' => false, 'meta' => ['user_id', 'submitted']],
+        'user.created_by_admin' => ['critical' => true, 'meta' => ['type']],
     ];
 
     /** Banned meta keys (A §5.5). */

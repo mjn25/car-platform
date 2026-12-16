@@ -1,6 +1,6 @@
 # دیزاین سیستم «دیوار خودرو» — نسخهٔ استک Laravel/Blade
 
-> این سند، زبان طراحیِ سند مرجع «PROZONE» (§۱ تا §۳۰ همان سند) را **عیناً از نظر مقادیر** به استکِ همین ریپو می‌آورد: **Laravel 12 + Blade (سرور-رندر، بدون SPA) + Tailwind CSS v4 (`@import "tailwindcss"` + `@theme`) از طریق Vite + JS خام**. هر مقدار عددی/رنگی/حرفی که در سند مرجع آمده، بی‌تغییر پذیرفته شده؛ فقط *وسیلهٔ اجرا* عوض شده است.
+> این سند، زبان طراحیِ سند مرجع (§۱ تا §۳۰ همان سند) را **عیناً از نظر مقادیر** به استکِ همین ریپو می‌آورد: **Laravel 12 + Blade (سرور-رندر، بدون SPA) + Tailwind CSS v4 (`@import "tailwindcss"` + `@theme`) از طریق Vite + JS خام**. هر مقدار عددی/رنگی/حرفی که در سند مرجع آمده، بی‌تغییر پذیرفته شده؛ فقط *وسیلهٔ اجرا* عوض شده است.
 > قواعد کلی ریپو (DoD #5): هیچ متن فارسی داخل کد PHP/Blade؛ همهٔ رشته‌ها در `lang/fa/*.php`. کلاس‌های Tailwind روی عناصر مجازند.
 
 ## ۰) مپ استک مرجع ← استک ما
@@ -191,7 +191,7 @@
 `XHome` · `XSearch` (viewBox ۲۰×۲۰ جمع‌شده دور گلیف) · `XHeart` · `XUser` · `XSettings` · `XPlusCircle` · `XClose` (16×16) · `XCheck` (11×8) · `XChevronDown` (16×16)
 - قانون: همه outline-شکل با `fill=currentColor`؛ **هرگز پر نمی‌شوند** — فعال/غیرفعال فقط با رنگ جوهر.
 - نوبار: `size-[23px]` با جبران اپتیکال k: home 1 · search 1 · favorites 1.02 · user 1.05 · settings 0.95 (وزن اپتیکال ≈۱۸٫۴px در رندر ۲۳px).
-- لاتین برند: قفل لوگو `size={24}` + واژه‌نما `height={12}` (نسبت 65:9؛ opacity 80/90) — SVG inline در partial `x/prozone-logo.blade.php`؛ نشان `logo=14 + wordmark=10`.
+- نشان برند (نسخهٔ خنثی پس از حذف لوگوی PROZONE): گلیف خودرو در دایرهٔ `size-6 bg-brand text-onbrand` + نام سایت از lang (`x/brand-mark.blade.php`) — قفل لوگوی PROZONE حذف شد.
 - **بج احراز VerifiedBadge:** مهر رنگی CSS-mask دو-لایه با `mask-composite: exclude/xor` → تیکِ سوراخِ شفاف؛ پیش‌فرض `var(--blue)`، `size-[18px]`؛ در هوم/پنل با رنگ نمایشگاه (`profileBadgeFill` یا `var(--green)`). اجرا: partial + دو `mask-image` با SVG data-URI — بدون وابستگی React.
 - **BrandMark برندها — فاز دوم:** مرجع path توپر 24×24 دارد؛ در استک ما فعلاً آواتار حرف اول برند (`size-*` گرد `bg-field`) و بعداً مجموعهٔ SVG (تویوتا، مرسدس‌بنز، کیا، بی‌ام‌و، هیوندای، نیسان + فولکس‌واگن، هوندا) با همان سایزها (22.5/28/34/20) اضافه می‌شود. دادهٔ برند ما از ماژول E می‌آید.
 - معادل‌های lucide (با همان نام و strokeWidth): `<x-icon name="Phone" class="size-[22px]">` … — لیست لازم: ArrowRight، ChevronLeft، ChevronDown، Check، X، Plus، Minus، Heart، Share2، MoreHorizontal، MoreVertical، Trash2، Pencil، Sun، Moon، Search، SlidersHorizontal، LoaderCircle، AlertTriangle، KeyRound، Phone، Fuel، Droplets، Leaf، PlugZap، Zap، Flame، DollarSign، CarFront، ImagePlus، Camera، Star، GripVertical، Pin، EyeOff، ListChecks، PartyPopper، Ban، CircleAlert. strokeWidth مرجع ۲ پیش‌فرض؛ صریح‌ها: 1.2/1.4/1.5/1.7/1.75/1.8/2.2/2.25/2.4/2.5/3/3.5 — «آیکون‌های بزرگ سبک‌تر» (۱٫۷–۱٫۸) در هایلایت جزئیات/سوخت.
@@ -217,7 +217,7 @@
 - `whileTap: 0.98` → `active:scale-[0.98]` (کارت لیست 0.985، قلب ردیفی 0.8 با transition-scale، ShareBtn 0.85) — همان جدول active اسکیل مرجع (95 رایج · 0.97 · 0.96 · 0.98 · 0.985 · 0.99 · 90).
 - Seg: پیل سفید با `transition-transform duration-200 ease-out` (بدون layoutId — همان ضدپرش) · حرکت RTL با `translateX(-idx*100%)` و `insetInlineStart:4px` — JS فقط `style` را می‌چیند (`design/seg.js`، ~۱۲ خط).
 - duration ها: 200 (rotate شورون/سوییچ‌ها) · 300 (آکاردئون/موفقیت) · 1000 (تایمر رمز — linear) · 350 (دیل جستجو).
-- Skeleton: کلاس `.skel` — `shimmer 1.4s infinite linear`، گرادیان 200٪، radius 12.
+- Skeleton: کلاس `.skel` — `shimmer 1.4s infinite linear`، گرادیان \u0032\u0030\u0030٪، radius 12.
 - اسکرول هوم (فشرده‌سازی اپ‌بار): `design/shrink.js` با rAF، پیشرفت `p=min(1,y/120)` — لوگو ۸۴→۵۶px، پدینگ ۱۲→۴px، تیتر ۱۷→۱۵٫۵ (lh ۲۸→۲۴)، شعار ۱۱٫۸۷۵→۱۰٫۴۵، توضیحات ۱۱٫۵→۱۰٫۱۲ — همان اعداد مرجع.
 
 ## ۹) اجزای پایه — Blade components در `resources/views/x/`
@@ -273,7 +273,7 @@ Input2 با `border border-line bg-transparent` (بدون بستر خاکستر�
 ## ۱۱) نوارهای بالا (در layouts/partialها)
 | نوار | هندسه دقیق |
 |---|---|
-| اپ‌بار هوم | `header sticky z-30 border-b border-line bg-paper` · `top-0` (یا `top-11` زیر نوار مدیر/پیش‌نمایش) · ردیف `h-12 px-4 justify-between` · قفل PROZONE: `size={24} opacity-80` + واژه‌نما `height={12} opacity-90` · ThemeToggle: `size-9 rounded-full bg-ink/5 text-ink` با Sun/Moon `size-[18px]` (دو SVG با `hidden dark:block`/`block dark:hidden`) |
+| اپ‌بار هوم | `header sticky z-30 border-b border-line bg-paper` · `top-0` (یا `top-11` زیر نوار مدیر/پیش‌نمایش) · ردیف `h-12 px-4 justify-between` · نشان برند خنثی: `x-brand-mark` (گلیف خودرو + نام سایت از lang) · ThemeToggle: `size-9 rounded-full bg-ink/5 text-ink` با Sun/Moon `size-[18px]` (دو SVG با `hidden dark:block`/`block dark:hidden`) |
 | تاپ‌بار جزئیات | `fixed inset-x-0 top-0 z-40 bg-paper` · ردیف `h-14 max-w-[520px] px-3 gap-2` · بازگشت `size-10 rounded-full bg-field text-ink` + ArrowRight size-5 · تیتر «جزییات آگهی» `text-[15px] font-bold` · اشتراک/قلب `size-10 rounded-full bg-field` آیکون `size-[18px]` · قلب فعال `text-brand fill-brand/20` |
 | هدر زیرصفحه‌ها | `sticky top-0 z-30 h-[49px] border-b bg-cream/95 backdrop-blur px-4` · بازگشت `size-9 bg-field` + ArrowRight size-5 · تیتر `text-[17px] font-bold` (ویزارد/چیدمان: `h-12`) |
 | AdminBar / PreviewBar | `sticky top-0 z-40 border-b bg-paper/95 backdrop-blur` · ردیف `h-11 px-3` · قرص «حالت مدیر/نمای کاربر» `bg-brand px-2 py-0.5 text-[11px] font-bold text-onbrand` · BarBtn `min-h-9 px-3 text-[12px] font-medium text-sub` + icon size-4 · «بازگشت به حالت مدیر»: `ms-auto bg-brand` قرص + EyeOff 3.5 |
@@ -281,6 +281,10 @@ Input2 با `border border-line bg-transparent` (بدون بستر خاکستر�
 **لایه‌اوت‌ها:** `layouts/app.blade.php` (عمومی+پنل، نوباردار) · `layouts/immersive.blade.php` (فرم‌ها، بدون نوبار) — هر دو ظرف ۵۲۰ و فونت پایه را می‌چینند.
 
 ## ۱۲) هوم (`public/home.blade.php` بعد از مهاجرت) — جز‌به‌جز
+- **بازطراحی US-ADM-03 (وایرفریم مالک)**: باند/کارت هویت با **هیروی متمرکز** عوض شد — لوگو `size-[64px] rounded-3xl bg-paper shadow-card ring-1` + تیتر `text-[22px] font-extrabold lg:text-[28px]` + شعار، همه مرکز در `max-w-3xl mx-auto`؛ **سرچ‌باکس بزرگ** `rounded-[22px] bg-paper p-3 shadow-card ring-1` با XSearch 20px + اینپوت `type=search h-11` placeholder `public.home_search_ph` + دکمهٔ `h-11 rounded-2xl bg-brand text-onbrand` — فرم GET به `/ads` با پارامتر `search` (AdPublicListing جستجوی عنوان/slug را با escape انجام می‌دهد)
+- **۶ دسته‌بندی خودرو**: گرید `grid-cols-2 sm:grid-cols-3 lg:grid-cols-6` کارت‌های `h-[110px] lg:h-[150px] rounded-2xl` با گرادیان HSL قطعی بر اساس ایندکس (`hsl(idx*47 32% 92%) → +40`)، آیکون CarFront گوشهٔ چپ-بالا `text-ink/50`، نام فارسی ۱۴ bold + لاتین ۱۱ — لینک GET به لیست با `brand=slug`؛ منبع: ۶ برند فعال اول (`PublicHomeController::$categories`)
+- **ناوبر دسکتاپ** (`x-app-bar`): لینک‌های درون‌خطی `hidden md:flex` (خانه/آگهی‌ها/وبلاگ/حساب) در کانتینر `max-w-5xl mx-auto`؛ موبایل همان نوبار شناور پایین را دارد
+- واریان showroom (باند پروفایل/فاب تماس/کارت هویت با shrink) برای پنل نمایشگاه سر جایش است — این بازطراحی فقط هوم عمومی است
 - **فاب تماس هوم** (فقط `showroom.phone`): `<a href="tel:..."> fixed bottom-[68px] left-4 z-30 size-[50px] rounded-full shadow-seg` · Phone size-[22px] · رنگ: `style="background: {{ $fabBg ?? 'var(--color-brand)' }}; color: {{ $fabOn ?? 'var(--color-onbrand)' }}"` (از `ProfileBg::badgeFill`) · `aria-label="{{ __('public.call_us') }}"` · haptic 8 · bottom-68 = نوبار ۵۲ + گپ ۱۶
 - **باند پروفایل**: گرادیان تمام‌عرض `linear-gradient(to bottom, {profileBg} 0–25%, transparent 50%)`؛ پیش‌فرض `color-mix(in srgb, var(--color-soft) 70%, transparent)` — ProfileBg خروجی hex8 آماده می‌دهد
 - **کارت هویت** (لمس → درباره‌ما): `flex items-center gap-3 rounded-2xl px-3 py-3 active:opacity-80` · لوگو `size-[84px] rounded-full bg-field ring-1 ring-line` (اسکرول→۵۶، با shrink.js) + فال‌بک CarFront size-6 · تیتر `text-[17px] font-bold leading-7` + VerifiedBadge · شعار `mt-0.5 text-[11.875px] leading-[19px]` رنگ `color-mix(in srgb, var(--color-dim) 72%, var(--color-ink) 28%)` · توضیحات `text-[11.5px] leading-[18.4px]` + truncate؛ سرریز: شورون size-4 strokeWidth 1.75 با rotate-180 باز/بسته (JS فقط وقتی `scrollWidth>clientWidth`)
@@ -308,7 +312,7 @@ Input2 با `border border-line bg-transparent` (بدون بستر خاکستر�
 - اسلایدها: `aspect-[4/3] w-[91%] shrink-0 ps-4` (PEEK=0.91) · قاب `rounded-2xl bg-field` · snap: `.snapx` + `.no-scrollbar` · dir=rtl
 - فلش‌ها (dir=ltr): `size-7 rounded-full bg-scrim text-white` + Chevron 16px — چپ=بعدی، راست=قبلی
 - شمارنده: `bottom-3 left-[calc(9%+28px)] rounded-full bg-scrim px-2.5 py-1 text-[12px] font-bold text-white tnum` (فارسی «۱/۱۲» — FaDigits)
-- لایت‌باکس: `fixed inset-0 z-[80] bg-black` · شمارنده بالا-چپ 14 bold white/90 · بستن `size-10 rounded-full bg-scrim` · درگ عمودی بستن (`offset.y>120` در gallery.js) · نوار بندانگشتی `size-14 rounded-lg border-2` فعال `border-brand`/خاموش `border-transparent opacity-60` (p-3 gap-2)
+- لایت‌باکس: `fixed inset-0 z-[80] bg-black` · شمارنده بالا-چپ \u0031\u0034 bold white/90 · بستن `size-10 rounded-full bg-scrim` · درگ عمودی بستن (`offset.y>120` در gallery.js) · نوار بندانگشتی `size-14 rounded-lg border-2` فعال `border-brand`/خاموش `border-transparent opacity-60` (p-3 gap-2)
 - تصاویر از `ImageStorage::url` (کش immutable هاست) — srcset نسخه‌ها طبق K
 
 ## ۱۶) آکاردئون مشخصات (`x-spec-accordion`) + جزئیات
@@ -396,7 +400,7 @@ Input2 با `border border-line bg-transparent` (بدون بستر خاکستر�
 - **AccountView:** کارت پروفایل `rounded-card p-5 text-center shadow-card` · آواتار `size-16 rounded-full bg-brand-soft text-[22px] font-bold text-brand` (حرف اول) · نام ۱۶ bold · نقش ۱۲ dim · ردیف تم (min-h-14 ۱۴ medium + سوییچ `h-6 w-11` دسته `size-5 bg-white shadow` — theme.js) · MenuRow: `min-h-14 px-4 gap-3` آیکون size-5 text-sub + ChevronLeft size-4 dim · جداکننده `border-b border-line/60`
 - **AboutView (ترتیب مرجع R164):** ۱ توضیحات (کارت `rounded-card p-4 shadow-card` متن `text-[14px] leading-8 text-sub`) ۲ آدرس ۳ ساعت کاری ۴ تماس/شبکه‌ها · کاور `aspect-[16/9] rounded-card shadow-card` · نام ۱۸ bold + شعار ۱۳ sub — دیتا از showroom (J)
 - **ContactRow (الاین):** `min-h-14 gap-3 px-4` — آیکون‌خانه `size-9 rounded-full bg-field text-sub` (آیکون ۱۸) + لیبل `text-[13.5px] font-medium` + مقدار `text-[12px] text-dim tnum text-left truncate flex-1` + جای شورون همیشه رزرو (`size-4`) · لینک‌دار: ChevronLeft؛ نمایشی: placeholder span · لینک‌ها با `waLink`/`tgLink` (format)
-- **ProzoneFooter:** `mt-10 pb-2 text-center` — «ساخته شده با پروزون» ۱۲ dim (بدون بکگراند) — partial `x/prozone-footer`
+- ~~ProzoneFooter~~ حذف شد (لوگوی PROZONE از دیزاین سیستم و تمام صفحات برداشته شده؛ خط اعتبار دیگر رندر نمی‌شود)
 
 ## ۲۴) داشبورد و زیرصفحه‌های مدیر
 - **آمار:** `grid grid-cols-4 gap-2` کارت `rounded-2xl bg-paper p-3 text-center shadow-card border` — انتخاب‌شده `border-ink` + لیبل bold ink / بقیه `border-ink/40` · عدد `text-[20px] font-bold tnum` با tone (کل ink/فعال ok/غیرفعال dim/پیش‌نویس warn) · لیبل ۱۱ · کلیک=فیلتر لیست (query) · active:scale-[0.97]
@@ -474,7 +478,7 @@ Input2 با `border border-line bg-transparent` (بدون بستر خاکستر�
 | `resources/css/app.css` | فونت‌ها، `@custom-variant dark`، توکن‌های `@theme` لایت/دارک، رادیوس/سایه‌ها (`@utility shadow-card` و …)، کلاس‌های کمکی (tnum/bdi/skel/snapx/img-badge/ink-footer/thin-scroll/no-scrollbar)، تم toast، keyframe ها |
 | `resources/views/layouts/app.blade.php` | html fa/rtl، viewport، themeColor، بار app.css، ظرف ۵۲۰، `<x-toast>`، theme.js |
 | `resources/views/layouts/immersive.blade.php` | صفحات فرم/ویزارد بدون نوبار |
-| `resources/views/x/…` | btn، chip، bdg، check، switch-row، pick-row، seg، car-img، input2، textarea2، section-title، car-card، price، spec-accordion، sheet، navbar، icon(s)، prozone-logo، verified-badge، toast |
+| `resources/views/x/…` | btn، chip، bdg، check، switch-row، pick-row، seg، car-img، input2، textarea2، section-title، car-card، price، spec-accordion، sheet، navbar، icon(s)، brand-mark، verified-badge، toast |
 | `resources/js/design/*.js` | theme.js · haptic.js · toast.js · bsheet.js · seg.js · gallery.js · shrink.js · dnd.js · format.js (input زنده) |
 | `app/Modules/Core/Support/ProfileBg.php` | پالت پروفایل + `badgeFill` |
 | `lang/fa/{public,ads,panel,admin,a11y}.php` | واژگان §۲۷ + متن‌های UI |
@@ -489,4 +493,4 @@ Input2 با `border border-line bg-transparent` (بدون بستر خاکستر�
 6. **مدیر:** داشبورد، زیرصفحه‌ها، چیدمان درگ.
 7. هر گام: سوئیت کامل سبز + Pint/PHPStan + commit مستقل (قاعدهٔ README).
 
-> تاریخچهٔ تصمیم‌ها (R-ها) در سند مرجع PROZONE باقی است؛ این سند فقط وسیلهٔ اجرا را به استک Laravel/Blade می‌بندد. هر انحرافِ عمدی از مرجع صریح علامت خورده است (فوکوس-رینگ کیبورد، زمان نسبی سرور-رندر، state در query/sشن، BrandMark فاز دوم، فونت‌های vendor-نشده).
+> تاریخچهٔ تصمیم‌ها (R-ها) در سند مرجع باقی است؛ این سند فقط وسیلهٔ اجرا را به استک Laravel/Blade می‌بندد. هر انحرافِ عمدی از مرجع صریح علامت خورده است (فوکوس-رینگ کیبورد، زمان نسبی سرور-رندر، state در query/sشن، BrandMark فاز دوم، فونت‌های vendor-نشده).

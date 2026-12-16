@@ -111,7 +111,16 @@ class PublicDesignTest extends TestCase
         $response->assertSee('data-seg', false);
         $response->assertSee('data-sheet-open="filter-home"', false);
         $response->assertSee('max-w-[520px]', false);
-        $response->assertSee('data-shrink', false);
+        // US-ADM-03 (the owner wireframe): the centered hero carries the big
+        // car-title search box and the six category tiles replace the old
+        // data-shrink identity band on the PLATFORM home (the showroom
+        // profile band keeps its own variant)
+        $response->assertSee('max-w-3xl', false);
+        $response->assertSee('type="search"', false);
+        $response->assertSee(__('public.home_search_ph'), false);
+        $response->assertSee(__('public.home_categories'), false);
+        // the desktop app bar joins the inline nav (the phone keeps the bottom navbar)
+        $response->assertSee('hidden items-center gap-1 md:flex', false);
         // the navbar + the impressions beacon (N §5.1) survive the migration
         $response->assertSee('fixed inset-x-0 bottom-0 z-40', false);
         $response->assertSee('/e', false);

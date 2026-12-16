@@ -100,8 +100,14 @@
             @if ($admin->can('ads.view'))
                 <x-menu-row icon="CarFront" :label="__('admin.menu.ads')" :href="route('admin.ads')"/>
             @endif
+            @if ($admin->can('ads.create_for_user'))
+                <x-menu-row icon="XPlusCircle" :label="__('admin.menu.ads_create')" :href="route('admin.ads.create')"/>
+            @endif
             @if ($admin->can('users.view'))
                 <x-menu-row icon="Users" :label="__('admin.menu.users')" :href="route('admin.users')"/>
+            @endif
+            @if ($admin->can('users.create'))
+                <x-menu-row icon="XPlusCircle" :label="__('admin.menu.users_create')" :href="route('admin.users.create')"/>
             @endif
             @if ($admin->can('reports.view'))
                 <span class="flex min-h-14 items-center gap-3 border-b border-line/60 px-4">
